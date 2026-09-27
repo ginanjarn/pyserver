@@ -49,7 +49,7 @@ class InitializeMixin(BaseServer):
                 "referencesProvider": False,
                 "documentHighlightProvider": False,
                 "documentSymbolProvider": True,
-                "codeActionProvider": False,
+                "codeActionProvider": True,
                 "codeLensProvider": {
                     "resolveProvider": False,
                     "workDoneProgress": False,

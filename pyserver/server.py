@@ -11,6 +11,8 @@ from .features.text_document.rename_mixin import DocumentRenameMixin
 from .features.text_document.signature_help_mixin import DocumentSignatureHelpMixin
 from .features.text_document.symbol_mixin import DocumentSymbolMixin
 from .features.text_document.synchronization_mixin import DocumentSynchronizationMixin
+from .features.text_document.code_action_mixin import DocumentCodeActionMixin
+from .features.workspace.execute_command_mixin import WorkspaceExecuteCommandMixin
 
 
 class Server(
@@ -25,6 +27,8 @@ class Server(
     DocumentSignatureHelpMixin,
     DocumentSymbolMixin,
     DocumentSynchronizationMixin,
+    DocumentCodeActionMixin,
+    WorkspaceExecuteCommandMixin,
     BaseServer,
 ):
     """Server implementation"""

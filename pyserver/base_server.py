@@ -2,7 +2,7 @@
 
 import logging
 from queue import Queue
-from threading import Thread
+from threading import Thread, Event
 from typing import Optional, Any, Callable
 
 from .errors import transform_error, ServerNotInitialized
@@ -83,12 +83,18 @@ class ServerRequestManager:
 class ServerCommand(MessageExchangeBase):
     def __init__(self):
         self.server_request_manager = ServerRequestManager(self._handle)
+        self.response_event = Event()
 
     def request(self, method: Method, params: Params):
+        self.response_event.clear()
         req_id = self.server_request_manager.add(method)
         self.send({"id": req_id, "method": method, "params": params})
 
+        # Wait until request replied
+        self.response_event.wait()
+
     def handle_response(self, context: Context, response: dict):
+        self.response_event.set()
         if response.get("error"):
             raise ValueError("expected success response")
 
@@ -131,6 +137,7 @@ class CancelableClientRequestManager:
                 except Exception as err:
                     error = {"code": 1, "message": transform_error(err)}
                     self.respond(context, error=error)
+                    LOGGER.exception("Error handle request %s", err, exc_info=True)
 
         Thread(target=exec_task, daemon=True).start()
 
