@@ -1,15 +1,16 @@
-from typing import List, Union, Any, Callable, Optional
+from typing import Any, Callable, List, Optional, Union
 
 from ...base_server import BaseServer
-from ...lsprotocol.server import CodeActionParams, Command, CodeAction
-from ...lsprotocol.lsprotocol import Range, Diagnostic, CodeActionKind
+from ...lsprotocol.lsprotocol import CodeActionKind, Diagnostic, Range
+from ...lsprotocol.server import CodeAction, CodeActionParams, Command
 from ...session import Document
 from ...uri import uri_to_path
 from ...utils import make_default
-
-from ..workspace.commands import remove_import
-from ..workspace.commands import remove_variable
-from ..workspace.commands import remove_indirect_assignment
+from ..workspace.commands import (
+    remove_import,
+    remove_indirect_assignment,
+    remove_variable,
+)
 
 ACTIONS: List[str, Callable[[...], Any]] = []
 

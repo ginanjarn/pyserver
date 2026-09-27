@@ -2,13 +2,12 @@ import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, Any, Iterator
+from typing import Any, Dict, Iterator
 
 from ...base_server import BaseServer
 from ...lsprotocol.lsprotocol import TextDocumentIdentifier
 from ...session import DocumentNotFound
 from ...uri import path_to_uri, uri_to_path
-
 from .diagnostics import Diagnostic
 from .diagnostics.pyflakes_check import PyflakesChecker
 

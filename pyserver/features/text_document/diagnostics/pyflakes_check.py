@@ -1,11 +1,11 @@
-from ast import parse, AST, iter_child_nodes
+from ast import AST, iter_child_nodes, parse
 from collections import defaultdict, namedtuple
-from typing import Iterator, List, Dict
+from typing import Dict, Iterator, List
 
 from pyflakes.checker import Checker
 from pyflakes.messages import Message
 
-from . import Diagnostic, TextRange, KIND_ERROR, KIND_WARNING
+from . import KIND_ERROR, KIND_WARNING, Diagnostic, TextRange
 
 RowCol = namedtuple("RowCol", ["row", "column"])
 
@@ -181,7 +181,9 @@ class PyflakesChecker:
 
         pyflakes_msg_name = type(message).__name__
         code = FLAKE8_PYFLAKES_CODES[pyflakes_msg_name]
-        data = dict(zip(FLAKE8_PYFLAKES_FIELDS[pyflakes_msg_name], message.message_args))
+        data = dict(
+            zip(FLAKE8_PYFLAKES_FIELDS[pyflakes_msg_name], message.message_args)
+        )
 
         return Diagnostic(text_range, KIND_WARNING, code, text_msg, "pyflakes", data)
 

@@ -1,6 +1,6 @@
 """rpc errors"""
 
-from typing import Union, Dict, Any, Optional
+from typing import Any, Dict, Optional, Union
 
 
 class JSONRPCException(Exception):

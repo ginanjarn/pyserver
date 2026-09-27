@@ -1,7 +1,7 @@
 """"""
 
 from abc import ABC, abstractmethod
-from typing import Dict, List, Callable, Any
+from typing import Any, Callable, Dict, List
 
 from ....base_server import BaseServer
 from ....lsprotocol.lsprotocol import ExecuteCommandParams

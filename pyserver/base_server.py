@@ -2,12 +2,12 @@
 
 import logging
 from queue import Queue
-from threading import Thread, Event
-from typing import Optional, Any, Callable
+from threading import Event, Thread
+from typing import Any, Callable, Optional
 
-from .errors import transform_error, ServerNotInitialized
-from .lsprotocol.server import Server, CancelParams
-from .message import loads_rpc2, dumps_rpc2
+from .errors import ServerNotInitialized, transform_error
+from .lsprotocol.server import CancelParams, Server
+from .message import dumps_rpc2, loads_rpc2
 from .session import Session
 from .transport import Transport
 

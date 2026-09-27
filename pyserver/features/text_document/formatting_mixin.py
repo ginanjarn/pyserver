@@ -1,13 +1,13 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, Any, List, Union
+from typing import Any, Dict, List, Union
 
 import black
 
-from . import diffutils
 from ...base_server import BaseServer
 from ...lsprotocol.server import DocumentFormattingParams, TextEdit
 from ...uri import uri_to_path
+from . import diffutils
 
 
 @dataclass

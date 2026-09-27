@@ -9,8 +9,8 @@ import subprocess
 import sys
 import threading
 from abc import ABC, abstractmethod
-from typing import List, Optional, Any
-from urllib.parse import urlparse, urlunparse, quote, unquote
+from typing import Any, List, Optional
+from urllib.parse import quote, unquote, urlparse, urlunparse
 from urllib.request import pathname2url, url2pathname
 
 LOGGER = logging.getLogger(__name__)

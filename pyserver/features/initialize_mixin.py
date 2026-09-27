@@ -1,5 +1,5 @@
 from ..base_server import BaseServer
-from ..lsprotocol.client import InitializeParams, InitializeResult, InitializedParams
+from ..lsprotocol.client import InitializedParams, InitializeParams, InitializeResult
 from ..session import WorkspaceFolder
 from ..uri import uri_to_path
 from ..version import __version__

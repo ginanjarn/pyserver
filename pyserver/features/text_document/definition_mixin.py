@@ -1,13 +1,13 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Dict, Any, Union
+from typing import Any, Dict, List, Union
 
-from jedi import Script, Project
+from jedi import Project, Script
 from jedi.api.classes import Name
 
 from ...base_server import BaseServer
-from ...lsprotocol.server import DefinitionParams, Definition, DefinitionLink
-from ...uri import uri_to_path, path_to_uri
+from ...lsprotocol.server import Definition, DefinitionLink, DefinitionParams
+from ...uri import path_to_uri, uri_to_path
 
 
 @dataclass

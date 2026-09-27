@@ -3,18 +3,18 @@ from pathlib import Path
 from typing import List
 
 import parso
-from parso.tree import Leaf
 from parso.python.tree import Module
+from parso.tree import Leaf
 
 from ....lsprotocol.lsprotocol import (
+    ApplyWorkspaceEditParams,
     Command,
-    Range,
     Position,
-    WorkspaceEdit,
+    Range,
     TextDocumentEdit,
     TextDocumentIdentifier,
     TextEdit,
-    ApplyWorkspaceEditParams,
+    WorkspaceEdit,
 )
 from ....uri import path_to_uri
 from ....utils import make_default

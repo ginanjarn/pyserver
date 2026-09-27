@@ -5,10 +5,10 @@ from typing import List
 from ...base_server import BaseServer
 from ...lsprotocol.lsprotocol import TextDocumentContentChangeEvent
 from ...lsprotocol.server import (
+    DidChangeTextDocumentParams,
+    DidCloseTextDocumentParams,
     DidOpenTextDocumentParams,
     DidSaveTextDocumentParams,
-    DidCloseTextDocumentParams,
-    DidChangeTextDocumentParams,
 )
 from ...session import Document
 from ...uri import uri_to_path

@@ -1,6 +1,6 @@
-from dataclasses import dataclass
 from collections import namedtuple
-from typing import Optional, Any
+from dataclasses import dataclass
+from typing import Any, Optional
 
 TextRange = namedtuple("TextRange", ["start", "end"])
 

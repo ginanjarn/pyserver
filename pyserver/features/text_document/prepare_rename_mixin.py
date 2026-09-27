@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, Any, Optional, Union
+from typing import Any, Dict, Optional, Union
 
-from jedi import Script, Project
+from jedi import Project, Script
 
 from ...base_server import BaseServer
 from ...lsprotocol.server import PrepareRenameParams, PrepareRenameResult

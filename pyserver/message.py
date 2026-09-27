@@ -2,9 +2,9 @@
 
 from dataclasses import asdict, is_dataclass
 from enum import Enum
-from json import loads, dumps
+from json import dumps, loads
 from pathlib import Path
-from typing import Union, Any
+from typing import Any, Union
 
 
 class JSONDict(dict):

@@ -3,14 +3,14 @@ from html import escape
 from io import StringIO
 from pathlib import Path
 from textwrap import indent
-from typing import List, Dict, Any, Union
+from typing import Any, Dict, List, Union
 
-from jedi import Script, Project
+from jedi import Project, Script
 from jedi.api.classes import Name, Signature
 from parso.tree import Leaf
 
 from ...base_server import BaseServer
-from ...lsprotocol.server import HoverParams, Hover
+from ...lsprotocol.server import Hover, HoverParams
 from ...uri import uri_to_path
 
 

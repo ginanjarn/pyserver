@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
-from urllib.parse import urlparse, unquote_plus
+from urllib.parse import unquote_plus, urlparse
 from urllib.request import url2pathname
 
 URI = str

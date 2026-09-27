@@ -1,16 +1,16 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, Any, Union
+from typing import Any, Dict, Union
 
-from jedi import Script, Project
+from jedi import Project, Script
 from jedi.api.refactoring import ChangedFile, Refactoring, RefactoringError
 
-from . import diffutils
 from ... import errors
 from ...base_server import BaseServer
 from ...lsprotocol.server import RenameParams, WorkspaceEdit
-from ...session import Session, Document, DocumentNotFound
-from ...uri import uri_to_path, path_to_uri
+from ...session import Document, DocumentNotFound, Session
+from ...uri import path_to_uri, uri_to_path
+from . import diffutils
 
 
 @dataclass

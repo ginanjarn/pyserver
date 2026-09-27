@@ -2,14 +2,14 @@ import sys
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Dict, Any, Optional, Union
+from typing import Any, Dict, List, Optional, Union
 
-from jedi import Script, Project
+from jedi import Project, Script
 from jedi.api.classes import Completion
 from parso.tree import Leaf
 
 from ...base_server import BaseServer
-from ...lsprotocol.server import CompletionParams, CompletionItem, CompletionList
+from ...lsprotocol.server import CompletionItem, CompletionList, CompletionParams
 from ...uri import uri_to_path
 
 

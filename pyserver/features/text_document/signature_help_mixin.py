@@ -2,13 +2,13 @@ from dataclasses import dataclass
 from html import escape
 from pathlib import Path
 from textwrap import indent
-from typing import List, Dict, Any, Union
+from typing import Any, Dict, List, Union
 
-from jedi import Script, Project
+from jedi import Project, Script
 from jedi.api.classes import Signature
 
 from ...base_server import BaseServer
-from ...lsprotocol.server import SignatureHelpParams, SignatureHelp
+from ...lsprotocol.server import SignatureHelp, SignatureHelpParams
 from ...uri import uri_to_path
 
 
