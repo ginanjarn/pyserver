@@ -5,12 +5,14 @@ from ...lsprotocol.server import ExecuteCommandParams, LSPAny
 from .commands.remove_import import ExecuteRemoveImportMixin
 from .commands.remove_indirect_assignment import ExecuteRemoveIndirectAssignmentMixin
 from .commands.remove_variable import ExecuteRemoveVariableMixin
+from .commands.sort_imports import ExecuteSortImportsMixin
 
 
 class CommandExecutor(
     ExecuteRemoveImportMixin,
     ExecuteRemoveIndirectAssignmentMixin,
     ExecuteRemoveVariableMixin,
+    ExecuteSortImportsMixin,
 ):
     """"""
 

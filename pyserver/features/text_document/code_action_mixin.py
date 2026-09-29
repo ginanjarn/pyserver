@@ -10,6 +10,7 @@ from ..workspace.commands import (
     remove_import,
     remove_indirect_assignment,
     remove_variable,
+    sort_imports,
 )
 
 ACTIONS: List[str, Callable[[...], Any]] = []
@@ -109,6 +110,16 @@ def remove_unused_indirect_assignment(
         make_default(CodeAction, title=c.title, kind=kind, command=c)
         for c in remove_commands
     ]
+
+
+@register_action_kind(CodeActionKind.Source)
+def sort_source_imports(
+    kind, document: Document, text_range: Range, diagnostics: List[Diagnostic]
+) -> List[CodeAction]:
+
+    file_name = document.file_name
+    cmd = sort_imports.new_command(file_name)
+    return make_default(CodeAction, title=cmd.title, kind=kind, command=cmd)
 
 
 class DocumentCodeActionMixin(BaseServer):
