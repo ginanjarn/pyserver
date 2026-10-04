@@ -11,6 +11,7 @@ from ..workspace.commands import (
     remove_indirect_assignment,
     remove_variable,
     sort_imports,
+    refactor_inline,
 )
 
 ACTIONS: List[str, Callable[[...], Any]] = []
@@ -119,6 +120,16 @@ def sort_source_imports(
 
     file_name = document.file_name
     cmd = sort_imports.new_command(file_name)
+    return make_default(CodeAction, title=cmd.title, kind=kind, command=cmd)
+
+
+@register_action_kind(CodeActionKind.RefactorInline)
+def do_inline(
+    kind, document: Document, text_range: Range, diagnostics: List[Diagnostic]
+) -> List[CodeAction]:
+
+    file_name = document.file_name
+    cmd = refactor_inline.new_command(file_name, text_range.start)
     return make_default(CodeAction, title=cmd.title, kind=kind, command=cmd)
 
 

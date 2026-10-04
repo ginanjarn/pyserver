@@ -1,8 +1,8 @@
 """Unified diff utilities"""
 
 import re
-from difflib import unified_diff
 from dataclasses import dataclass
+from difflib import unified_diff
 from typing import List
 
 LINE_SEPARATOR = "\n"
@@ -12,7 +12,9 @@ def create_udiff(a: str, b: str, a_path: str = "", b_path: str = "") -> str:
     """"""
     a_seq = a.split(LINE_SEPARATOR)
     b_seq = b.split(LINE_SEPARATOR)
-    return unified_diff(a_seq, b_seq, a_path, b_path, lineterm=LINE_SEPARATOR)
+    return LINE_SEPARATOR.join(
+        unified_diff(a_seq, b_seq, a_path, b_path, lineterm=LINE_SEPARATOR)
+    )
 
 
 @dataclass
