@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Literal, Union
 
+from rope.base.exceptions import RefactoringError
 from rope.refactor.extract import ExtractMethod, ExtractVariable
 
 from ....lsprotocol.lsprotocol import (
@@ -65,7 +66,11 @@ class ExecuteExtractMixin(ExecuteCommandBase):
         self.command_map[COMMAND_NAME] = self.extract
 
     def extract(self, arguments: List[ExtractArguments]) -> None:
-        edit = self._extract(arguments[0])
+        try:
+            edit = self._extract(arguments[0])
+        except RefactoringError:
+            return
+
         # update client
         params = make_default(ApplyWorkspaceEditParams, edit=edit)
         self.base_server.apply_workspace_edit_request(params)

@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import List
 
+from rope.base.exceptions import RefactoringError
 from rope.refactor.inline import create_inline
 
 from ....lsprotocol.lsprotocol import (
@@ -44,7 +45,11 @@ class ExecuteInlineMixin(ExecuteCommandBase):
         self.command_map[COMMAND_NAME] = self.make_inline
 
     def make_inline(self, arguments: List[InlineArguments]) -> None:
-        edit = self._make_inline(arguments[0])
+        try:
+            edit = self._make_inline(arguments[0])
+        except RefactoringError:
+            return
+
         # update client
         params = make_default(ApplyWorkspaceEditParams, edit=edit)
         self.base_server.apply_workspace_edit_request(params)
