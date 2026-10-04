@@ -2,6 +2,7 @@ from typing import Union
 
 from ...base_server import BaseServer
 from ...lsprotocol.server import ExecuteCommandParams, LSPAny
+from .commands.refactor_extract import ExecuteExtractMixin
 from .commands.refactor_inline import ExecuteInlineMixin
 from .commands.remove_import import ExecuteRemoveImportMixin
 from .commands.remove_indirect_assignment import ExecuteRemoveIndirectAssignmentMixin
@@ -15,6 +16,7 @@ class CommandExecutor(
     ExecuteRemoveVariableMixin,
     ExecuteSortImportsMixin,
     ExecuteInlineMixin,
+    ExecuteExtractMixin,
 ):
     """"""
 

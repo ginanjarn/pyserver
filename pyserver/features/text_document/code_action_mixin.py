@@ -12,6 +12,7 @@ from ..workspace.commands import (
     remove_variable,
     sort_imports,
     refactor_inline,
+    refactor_extract,
 )
 
 ACTIONS: List[str, Callable[[...], Any]] = []
@@ -130,6 +131,17 @@ def do_inline(
 
     file_name = document.file_name
     cmd = refactor_inline.new_command(file_name, text_range.start)
+    return make_default(CodeAction, title=cmd.title, kind=kind, command=cmd)
+
+
+@register_action_kind(CodeActionKind.RefactorExtract)
+def do_extract(
+    kind, document: Document, text_range: Range, diagnostics: List[Diagnostic]
+) -> List[CodeAction]:
+
+    file_name = document.file_name
+    target = "variable" if text_range.start.line == text_range.end.line else "method"
+    cmd = refactor_extract.new_command(file_name, text_range, target)
     return make_default(CodeAction, title=cmd.title, kind=kind, command=cmd)
 
 
