@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Literal, Union
 
@@ -31,6 +31,16 @@ class ExtractArguments:
     extract_name: str
 
 
+@dataclass
+class ExtractMethodArguments(ExtractArguments):
+    target: str = field(default="method", init=False)
+
+
+@dataclass
+class ExtractVariableArguments(ExtractArguments):
+    target: str = field(default="variable", init=False)
+
+
 def get_extractor(target: str) -> Union[ExtractVariable, ExtractMethod]:
     extractors = {
         "variable": ExtractVariable,
@@ -42,7 +52,7 @@ def get_extractor(target: str) -> Union[ExtractVariable, ExtractMethod]:
 def new_command(
     file_name: Path,
     text_range: Range,
-    target: str,
+    target: Literal["method", "variable"],
     extract_name: str = "",
 ) -> Command:
     if target not in {"method", "variable"}:
