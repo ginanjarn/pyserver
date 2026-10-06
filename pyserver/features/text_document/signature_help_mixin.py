@@ -93,7 +93,7 @@ class DocumentSignatureHelpMixin(BaseServer):
         character = params.position.character
 
         params = Params(
-            self.session,
+            self.session.root_path,
             document.file_name,
             document.text,
             line,
