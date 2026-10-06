@@ -1,4 +1,4 @@
-from typing import Any, Callable, List, Optional, Union
+from typing import Callable, List, Optional, Tuple, Union
 
 from ...base_server import BaseServer
 from ...lsprotocol.lsprotocol import CodeActionKind, Diagnostic, Range
@@ -7,25 +7,13 @@ from ...session import Document
 from ...uri import uri_to_path
 from ...utils import make_default
 from ..workspace.commands import (
+    refactor_extract,
+    refactor_inline,
     remove_import,
     remove_indirect_assignment,
     remove_variable,
     sort_imports,
-    refactor_inline,
-    refactor_extract,
 )
-
-ACTIONS: List[str, Callable[[...], Any]] = []
-
-
-def register_action_kind(kind: CodeActionKind):
-    """"""
-
-    def inner(func):
-        ACTIONS.append((kind, func))
-        return func
-
-    return inner
 
 
 def flatten(nested_list):
@@ -38,27 +26,56 @@ def flatten(nested_list):
     return items
 
 
-def get_code_actions(
-    document: Document,
-    text_range: Range,
-    diagnostics: Optional[List[Diagnostic]] = None,
-    only: Optional[List[CodeActionKind]] = None,
-) -> List[CodeAction]:
-    """"""
-
-    actions = ACTIONS
-    diagnostics = diagnostics or []
-    if only:
-        # filter actions
-        actions = [(kind, func) for (kind, func) in ACTIONS if kind.startswith(only)]
-
-    code_actions = [
-        func(kind, document, text_range, diagnostics) for (kind, func) in actions
-    ]
-    return flatten(code_actions)
+CodeActionGenerator = Callable[
+    [CodeActionKind, Document, Range, List[Diagnostic]], List[CodeAction]
+]
 
 
-@register_action_kind(CodeActionKind.SourceOrganizeImports)
+class CodeActionManager:
+
+    def __init__(self) -> None:
+        self._actions: List[Tuple[CodeActionGenerator, CodeActionKind]] = []
+
+    def register(self, kind: CodeActionKind):
+        """register function as code action generator"""
+
+        def inner(func):
+            self._actions.append((func, kind))
+            return func
+
+        return inner
+
+    def get_code_actions(
+        self,
+        document: Document,
+        text_range: Range,
+        diagnostics: Optional[List[Diagnostic]] = None,
+        only: Optional[List[CodeActionKind]] = None,
+    ) -> List[CodeAction]:
+        """"""
+
+        actions = self._actions
+        diagnostics = diagnostics or []
+        if only:
+            # filter actions
+            actions = [
+                (func, kind) for (func, kind) in self._actions if kind.startswith(only)
+            ]
+
+        code_actions = [
+            func(kind, document, text_range, diagnostics) for (func, kind) in actions
+        ]
+        return flatten(code_actions)
+
+
+action_manager = CodeActionManager()
+
+
+def command_to_action(c: Command, kind: CodeActionKind) -> CodeAction:
+    return make_default(CodeAction, title=c.title, kind=kind, command=c)
+
+
+@action_manager.register(CodeActionKind.QuickFix)
 def remove_unused_import(
     kind, document: Document, text_range: Range, diagnostics: List[Diagnostic]
 ) -> List[CodeAction]:
@@ -70,13 +87,10 @@ def remove_unused_import(
         for d in unused_imports
     ]
 
-    return [
-        make_default(CodeAction, title=c.title, kind=kind, command=c)
-        for c in remove_commands
-    ]
+    return [command_to_action(c, kind) for c in remove_commands]
 
 
-@register_action_kind(CodeActionKind.Source)
+@action_manager.register(CodeActionKind.QuickFix)
 def remove_unused_variable(
     kind, document: Document, text_range: Range, diagnostics: List[Diagnostic]
 ) -> List[CodeAction]:
@@ -88,13 +102,10 @@ def remove_unused_variable(
         for d in unused_variable
     ]
 
-    return [
-        make_default(CodeAction, title=c.title, kind=kind, command=c)
-        for c in remove_commands
-    ]
+    return [command_to_action(c, kind) for c in remove_commands]
 
 
-@register_action_kind(CodeActionKind.Source)
+@action_manager.register(CodeActionKind.QuickFix)
 def remove_unused_indirect_assignment(
     kind, document: Document, text_range: Range, diagnostics: List[Diagnostic]
 ) -> List[CodeAction]:
@@ -108,41 +119,38 @@ def remove_unused_indirect_assignment(
         for d in unused_assignment
     ]
 
-    return [
-        make_default(CodeAction, title=c.title, kind=kind, command=c)
-        for c in remove_commands
-    ]
+    return [command_to_action(c, kind) for c in remove_commands]
 
 
-@register_action_kind(CodeActionKind.Source)
+@action_manager.register(CodeActionKind.SourceOrganizeImports)
 def sort_source_imports(
     kind, document: Document, text_range: Range, diagnostics: List[Diagnostic]
 ) -> List[CodeAction]:
 
     file_name = document.file_name
     cmd = sort_imports.new_command(file_name)
-    return make_default(CodeAction, title=cmd.title, kind=kind, command=cmd)
+    return [command_to_action(cmd, kind)]
 
 
-@register_action_kind(CodeActionKind.RefactorInline)
+@action_manager.register(CodeActionKind.RefactorInline)
 def do_inline(
     kind, document: Document, text_range: Range, diagnostics: List[Diagnostic]
 ) -> List[CodeAction]:
 
     file_name = document.file_name
     cmd = refactor_inline.new_command(file_name, text_range.start)
-    return make_default(CodeAction, title=cmd.title, kind=kind, command=cmd)
+    return [command_to_action(cmd, kind)]
 
 
-@register_action_kind(CodeActionKind.RefactorExtract)
+@action_manager.register(CodeActionKind.RefactorExtract)
 def do_extract(
     kind, document: Document, text_range: Range, diagnostics: List[Diagnostic]
 ) -> List[CodeAction]:
 
     file_name = document.file_name
-    target = "variable" if text_range.start.line == text_range.end.line else "method"
-    cmd = refactor_extract.new_command(file_name, text_range, target)
-    return make_default(CodeAction, title=cmd.title, kind=kind, command=cmd)
+    cmd1 = refactor_extract.new_command(file_name, text_range, "variable")
+    cmd2 = refactor_extract.new_command(file_name, text_range, "method")
+    return [command_to_action(cmd1, kind), command_to_action(cmd2, kind)]
 
 
 class DocumentCodeActionMixin(BaseServer):
@@ -155,4 +163,4 @@ class DocumentCodeActionMixin(BaseServer):
         text_range = params.range
         diagnostics = params.context.get("diagnostics", [])
         only = params.context.get("only", [])
-        return get_code_actions(document, text_range, diagnostics, only)
+        return action_manager.get_code_actions(document, text_range, diagnostics, only)
