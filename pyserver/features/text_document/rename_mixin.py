@@ -65,7 +65,7 @@ class RenameProvider:
             document = self.params.session.get_document(path)
         except DocumentNotFound:
             temp_text = path.read_text()
-            document = Document(path, "", temp_text, 0)
+            document = Document(path, temp_text, 0)
 
         return {
             "textDocument": {
