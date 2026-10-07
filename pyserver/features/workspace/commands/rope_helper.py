@@ -64,17 +64,17 @@ class LSPFileSystemCommands:
             return p.read_bytes()
 
 
-def get_project(root_path: Path, session: Session, **kwargs) -> Project:
+def get_project(root_path: PathLike, session: Session, **kwargs) -> Project:
     """"""
     fscommands = LSPFileSystemCommands(session)
     # rope raise error on windows path style ('\')
-    return Project(root_path.as_posix(), fscommands=fscommands, **kwargs)
+    return Project(Path(root_path).as_posix(), fscommands=fscommands, **kwargs)
 
 
-def get_resource(project: Project, file_name: Path) -> Resource:
+def get_resource(project: Project, file_name: PathLike) -> Resource:
     """"""
     # get resource require relative path to root folder
-    res_path = file_name.relative_to(project.address)
+    res_path = Path(file_name).relative_to(project.address)
     # rope raise error on windows path style ('\')
     return project.get_resource(res_path.as_posix())
 
