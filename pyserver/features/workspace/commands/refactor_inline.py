@@ -2,7 +2,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import List
 
-from rope.base.exceptions import RefactoringError
 from rope.refactor.inline import create_inline
 
 from ....lsprotocol.lsprotocol import (
@@ -20,7 +19,7 @@ from .rope_helper import (
     get_resource,
 )
 
-COMMAND_NAME = "refactor_inline"
+INLINE_COMMAND = "pyserver.refactor.inline"
 
 
 @dataclass
@@ -30,11 +29,10 @@ class InlineArguments:
 
 
 def new_command(file_name: Path, pos: Position) -> Command:
-    title = "Inline..."
     return Command(
-        title,
+        "Inline...",
         "",
-        COMMAND_NAME,
+        INLINE_COMMAND,
         [InlineArguments(file_name, pos)],
     )
 
@@ -42,17 +40,11 @@ def new_command(file_name: Path, pos: Position) -> Command:
 class ExecuteInlineMixin(ExecuteCommandBase):
     def register_command(self):
         super().register_command()
-        self.command_map[COMMAND_NAME] = self.make_inline
+        self.command_map[INLINE_COMMAND] = self.make_inline
 
     def make_inline(self, arguments: List[InlineArguments]) -> None:
-        try:
-            edit = self._make_inline(arguments[0])
-        except RefactoringError:
-            return
-
-        # update client
-        params = make_default(ApplyWorkspaceEditParams, edit=edit)
-        self.base_server.apply_workspace_edit_request(params)
+        edit = self._make_inline(arguments[0])
+        self.apply(edit)
 
     def _make_inline(self, argument: InlineArguments) -> WorkspaceEdit:
 
@@ -65,3 +57,7 @@ class ExecuteInlineMixin(ExecuteCommandBase):
         offset = calculate_offset(resource.read(), pos)
         inline_change = create_inline(project, resource, offset).get_changes()
         return RopeChangeToRPC(inline_change).convert()
+
+    def apply(self, edit: WorkspaceEdit) -> None:
+        params = make_default(ApplyWorkspaceEditParams, edit=edit)
+        self.base_server.apply_workspace_edit_request(params)

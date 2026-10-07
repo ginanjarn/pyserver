@@ -20,7 +20,7 @@ from ....uri import path_to_uri
 from ....utils import make_default
 from .execute_command_base import ExecuteCommandBase
 
-COMMAND_NAME = "remove_import"
+REMOVE_IMPORT_COMMAND = "pyserver.organizeImports.remove"
 
 
 @dataclass
@@ -31,11 +31,10 @@ class RemoveImportArguments:
 
 
 def new_command(file_name: Path, text_range: Range, name: str) -> Command:
-    title = f"Remove imported name {name!r}"
     return Command(
-        title,
+        f"Remove imported name {name!r}",
         "",
-        COMMAND_NAME,
+        REMOVE_IMPORT_COMMAND,
         [RemoveImportArguments(file_name, text_range, name)],
     )
 
@@ -43,13 +42,11 @@ def new_command(file_name: Path, text_range: Range, name: str) -> Command:
 class ExecuteRemoveImportMixin(ExecuteCommandBase):
     def register_command(self):
         super().register_command()
-        self.command_map[COMMAND_NAME] = self.remove_import
+        self.command_map[REMOVE_IMPORT_COMMAND] = self.remove_import
 
     def remove_import(self, arguments: List[RemoveImportArguments]) -> None:
         edit = self._remove_import(arguments[0])
-        # update client
-        params = make_default(ApplyWorkspaceEditParams, edit=edit)
-        self.base_server.apply_workspace_edit_request(params)
+        self.apply(edit)
 
     def _remove_import(self, argument: RemoveImportArguments) -> WorkspaceEdit:
 
@@ -201,3 +198,7 @@ class ExecuteRemoveImportMixin(ExecuteCommandBase):
             return node.get_code().strip("\r\n")
 
         return None
+
+    def apply(self, edit: WorkspaceEdit) -> None:
+        params = make_default(ApplyWorkspaceEditParams, edit=edit)
+        self.base_server.apply_workspace_edit_request(params)

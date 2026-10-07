@@ -19,7 +19,7 @@ from ....uri import path_to_uri
 from ....utils import make_default
 from .execute_command_base import ExecuteCommandBase
 
-COMMAND_NAME = "sort_imports"
+SORT_IMPORT_COMMAND = "pyserver.source.organizeImports.sort"
 
 
 @dataclass
@@ -28,11 +28,10 @@ class SortImportsArguments:
 
 
 def new_command(file_name: Path) -> Command:
-    title = "Sort imports"
     return Command(
-        title,
+        "Sort imports",
         "",
-        COMMAND_NAME,
+        SORT_IMPORT_COMMAND,
         [SortImportsArguments(file_name)],
     )
 
@@ -40,13 +39,11 @@ def new_command(file_name: Path) -> Command:
 class ExecuteSortImportsMixin(ExecuteCommandBase):
     def register_command(self):
         super().register_command()
-        self.command_map[COMMAND_NAME] = self.sort_imports
+        self.command_map[SORT_IMPORT_COMMAND] = self.sort_imports
 
     def sort_imports(self, arguments: List[SortImportsArguments]) -> None:
         edit = self._sort_imports(arguments[0])
-        # update client
-        params = make_default(ApplyWorkspaceEditParams, edit=edit)
-        self.base_server.apply_workspace_edit_request(params)
+        self.apply(edit)
 
     def _sort_imports(self, arguments: SortImportsArguments) -> WorkspaceEdit:
         document = self.base_server.session.get_document(Path(arguments.file_name))
@@ -78,3 +75,7 @@ class ExecuteSortImportsMixin(ExecuteCommandBase):
         ]
 
         return make_default(WorkspaceEdit, documentChanges=document_changes)
+
+    def apply(self, edit: WorkspaceEdit) -> None:
+        params = make_default(ApplyWorkspaceEditParams, edit=edit)
+        self.base_server.apply_workspace_edit_request(params)

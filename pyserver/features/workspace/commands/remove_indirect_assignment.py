@@ -20,7 +20,7 @@ from ....uri import path_to_uri
 from ....utils import make_default
 from .execute_command_base import ExecuteCommandBase
 
-COMMAND_NAME = "remove_indirect_assignment"
+REMOVE_INDIRECT_COMMAND = "pyserver.source.removeIndirectAssignment"
 
 
 @dataclass
@@ -32,11 +32,10 @@ class RemoveIndirectAssignmentArguments:
 
 
 def new_command(file_name: Path, text_range: Range, type_: str, name: str) -> Command:
-    title = f"Remove '{type_} {name}'"
     return Command(
-        title,
+        f"Remove '{type_} {name}'",
         "",
-        COMMAND_NAME,
+        REMOVE_INDIRECT_COMMAND,
         [RemoveIndirectAssignmentArguments(file_name, text_range, type_, name)],
     )
 
@@ -44,16 +43,14 @@ def new_command(file_name: Path, text_range: Range, type_: str, name: str) -> Co
 class ExecuteRemoveIndirectAssignmentMixin(ExecuteCommandBase):
     def register_command(self):
         super().register_command()
-        self.command_map[COMMAND_NAME] = self.remove_indirect_assignment
+        self.command_map[REMOVE_INDIRECT_COMMAND] = self.remove_indirect_assignment
 
     def remove_indirect_assignment(
         self, arguments: List[RemoveIndirectAssignmentArguments]
     ) -> None:
 
         edit = self._remove_indirect_assignment(arguments[0])
-        # update client
-        params = make_default(ApplyWorkspaceEditParams, edit=edit)
-        self.base_server.apply_workspace_edit_request(params)
+        self.apply(edit)
 
     def _remove_indirect_assignment(
         self, arguments: RemoveIndirectAssignmentArguments
@@ -94,3 +91,7 @@ class ExecuteRemoveIndirectAssignmentMixin(ExecuteCommandBase):
         ]
 
         return make_default(WorkspaceEdit, documentChanges=document_changes)
+
+    def apply(self, edit: WorkspaceEdit) -> None:
+        params = make_default(ApplyWorkspaceEditParams, edit=edit)
+        self.base_server.apply_workspace_edit_request(params)

@@ -20,7 +20,7 @@ from ....uri import path_to_uri
 from ....utils import make_default
 from .execute_command_base import ExecuteCommandBase
 
-COMMAND_NAME = "remove_variable"
+REMOVE_VARIABLE_COMMAND = "pyserver.source.removeVariable"
 
 
 @dataclass
@@ -31,11 +31,10 @@ class RemoveVariableArguments:
 
 
 def new_command(file_name: Path, text_range: Range, name: str) -> Command:
-    title = f"Remove variable {name!r}"
     return Command(
-        title,
+        f"Remove variable {name!r}",
         "",
-        COMMAND_NAME,
+        REMOVE_VARIABLE_COMMAND,
         [RemoveVariableArguments(file_name, text_range, name)],
     )
 
@@ -43,13 +42,11 @@ def new_command(file_name: Path, text_range: Range, name: str) -> Command:
 class ExecuteRemoveVariableMixin(ExecuteCommandBase):
     def register_command(self):
         super().register_command()
-        self.command_map[COMMAND_NAME] = self.remove_variable
+        self.command_map[REMOVE_VARIABLE_COMMAND] = self.remove_variable
 
     def remove_variable(self, arguments: List[RemoveVariableArguments]) -> None:
         edit = self._remove_variable(arguments[0])
-        # update client
-        params = make_default(ApplyWorkspaceEditParams, edit=edit)
-        self.base_server.apply_workspace_edit_request(params)
+        self.apply(edit)
 
     def _remove_variable(
         self, arguments: RemoveVariableArguments
@@ -90,3 +87,7 @@ class ExecuteRemoveVariableMixin(ExecuteCommandBase):
         ]
 
         return make_default(WorkspaceEdit, documentChanges=document_changes)
+
+    def apply(self, edit: WorkspaceEdit) -> None:
+        params = make_default(ApplyWorkspaceEditParams, edit=edit)
+        self.base_server.apply_workspace_edit_request(params)
