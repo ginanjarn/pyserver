@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List
 
 from isort.api import sort_code_string
 
@@ -17,7 +16,7 @@ from ....lsprotocol.lsprotocol import (
 from ....udiff import parse
 from ....uri import path_to_uri
 from ....utils import make_default
-from .execute_command_base import ExecuteCommandBase
+from .command_registry import CommandExecutor, registry
 
 SORT_IMPORT_COMMAND = "pyserver.source.organizeImports.sort"
 
@@ -36,17 +35,13 @@ def new_command(file_name: Path) -> Command:
     )
 
 
-class ExecuteSortImportsMixin(ExecuteCommandBase):
-    def register_command(self):
-        super().register_command()
-        self.command_map[SORT_IMPORT_COMMAND] = self.sort_imports
+@registry.register
+class SortImports(CommandExecutor):
+    command = SORT_IMPORT_COMMAND
 
-    def sort_imports(self, arguments: List[SortImportsArguments]) -> None:
-        edit = self._sort_imports(arguments[0])
-        self.apply(edit)
-
-    def _sort_imports(self, arguments: SortImportsArguments) -> WorkspaceEdit:
-        document = self.base_server.session.get_document(Path(arguments.file_name))
+    def execute(self):
+        argument = self.params.arguments[0]
+        document = self.server.session.get_document(Path(argument.file_name))
 
         sorted_diff = sort_code_string(document.text, show_diff=True, profile="black")
         diff = parse(sorted_diff)
@@ -74,8 +69,6 @@ class ExecuteSortImportsMixin(ExecuteCommandBase):
             )
         ]
 
-        return make_default(WorkspaceEdit, documentChanges=document_changes)
-
-    def apply(self, edit: WorkspaceEdit) -> None:
+        edit = make_default(WorkspaceEdit, documentChanges=document_changes)
         params = make_default(ApplyWorkspaceEditParams, edit=edit)
-        self.base_server.apply_workspace_edit_request(params)
+        self.server.apply_workspace_edit_request(params)

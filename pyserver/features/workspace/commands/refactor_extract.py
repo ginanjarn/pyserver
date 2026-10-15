@@ -1,42 +1,32 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Literal, Union
+from typing import Literal, Union
 
 from rope.refactor.extract import ExtractMethod, ExtractVariable
 
-from ....lsprotocol.lsprotocol import (
-    ApplyWorkspaceEditParams,
-    Command,
-    Range,
-    WorkspaceEdit,
-)
+from ....lsprotocol.lsprotocol import ApplyWorkspaceEditParams, Command, Range
 from ....utils import make_default
-from .execute_command_base import ExecuteCommandBase
-from .rope_helper import (
-    RopeChangeToRPC,
-    calculate_offset,
-    get_project,
-    get_resource,
-)
+from .command_registry import CommandExecutor, registry
+from .rope_helper import calculate_offset, changeset_to_rpc, get_project, get_resource
 
 EXTRACT_VARIABLE_COMMAND = "pyserver.refactor.extract.variable"
 EXTRACT_METHOD_COMMAND = "pyserver.refactor.extract.method"
 
 
 @dataclass
-class ExtractArguments:
+class _ExtractArguments:
     file_name: Path
     text_range: Range
     extract_name: str
 
 
 @dataclass
-class ExtractMethodArguments(ExtractArguments):
+class ExtractMethodArguments(_ExtractArguments):
     """"""
 
 
 @dataclass
-class ExtractVariableArguments(ExtractArguments):
+class ExtractVariableArguments(_ExtractArguments):
     """"""
 
 
@@ -63,40 +53,52 @@ def new_command(
         f"Extract to {target}",
         "",
         command,
-        [ExtractArguments(file_name, text_range, extract_name)],
+        [_ExtractArguments(file_name, text_range, extract_name)],
     )
 
 
-class ExecuteExtractMixin(ExecuteCommandBase):
-    def register_command(self):
-        super().register_command()
-        self.command_map[EXTRACT_VARIABLE_COMMAND] = self.extract_variable
-        self.command_map[EXTRACT_METHOD_COMMAND] = self.extract_method
+@registry.register
+class RefactorExtractVariable(CommandExecutor):
+    command = EXTRACT_VARIABLE_COMMAND
 
-    def extract_variable(self, arguments: List[ExtractVariableArguments]):
-        edit = self._extract(EXTRACT_VARIABLE_COMMAND, arguments[0])
-        self.apply(edit)
+    def execute(self):
+        argument = self.params.arguments[0]
 
-    def extract_method(self, arguments: List[ExtractMethodArguments]):
-        edit = self._extract(EXTRACT_METHOD_COMMAND, arguments[0])
-        self.apply(edit)
-
-    def _extract(self, command: str, argument: ExtractArguments) -> WorkspaceEdit:
-
-        root_path = self.base_server.session.root_path
+        root_path = self.server.session.root_path
         file_path = Path(argument.file_name)
 
-        project = get_project(root_path, self.base_server.session)
+        project = get_project(root_path, self.server.session)
         resource = get_resource(project, file_path)
         start = calculate_offset(resource.read(), argument.text_range.start)
         end = calculate_offset(resource.read(), argument.text_range.end)
 
-        extractor = get_extractor(command)
-        extracted_change = extractor(project, resource, start, end).get_changes(
+        extracted_change = ExtractVariable(project, resource, start, end).get_changes(
             argument.extract_name
         )
-        return RopeChangeToRPC(extracted_change).convert()
-
-    def apply(self, edit: WorkspaceEdit) -> None:
+        edit = changeset_to_rpc(extracted_change)
         params = make_default(ApplyWorkspaceEditParams, edit=edit)
-        self.base_server.apply_workspace_edit_request(params)
+        self.server.apply_workspace_edit_request(params)
+
+
+@registry.register
+class RefactorExtractMethod(CommandExecutor):
+    command = EXTRACT_METHOD_COMMAND
+
+    def execute(self):
+        argument = self.params.arguments[0]
+
+        root_path = self.server.session.root_path
+        file_path = Path(argument.file_name)
+
+        project = get_project(root_path, self.server.session)
+        resource = get_resource(project, file_path)
+        start = calculate_offset(resource.read(), argument.text_range.start)
+        end = calculate_offset(resource.read(), argument.text_range.end)
+
+        extracted_change = ExtractMethod(project, resource, start, end).get_changes(
+            argument.extract_name
+        )
+        edit = changeset_to_rpc(extracted_change)
+
+        params = make_default(ApplyWorkspaceEditParams, edit=edit)
+        self.server.apply_workspace_edit_request(params)

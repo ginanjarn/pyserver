@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List
 
 import parso
 from parso.python.tree import ImportFrom, ImportName, Module
@@ -18,7 +17,7 @@ from ....lsprotocol.lsprotocol import (
 )
 from ....uri import path_to_uri
 from ....utils import make_default
-from .execute_command_base import ExecuteCommandBase
+from .command_registry import CommandExecutor, registry
 
 REMOVE_IMPORT_COMMAND = "pyserver.organizeImports.remove"
 
@@ -39,18 +38,14 @@ def new_command(file_name: Path, text_range: Range, name: str) -> Command:
     )
 
 
-class ExecuteRemoveImportMixin(ExecuteCommandBase):
-    def register_command(self):
-        super().register_command()
-        self.command_map[REMOVE_IMPORT_COMMAND] = self.remove_import
+@registry.register
+class RemoveImportName(CommandExecutor):
+    command = REMOVE_IMPORT_COMMAND
 
-    def remove_import(self, arguments: List[RemoveImportArguments]) -> None:
-        edit = self._remove_import(arguments[0])
-        self.apply(edit)
+    def execute(self):
+        argument = self.params.arguments[0]
 
-    def _remove_import(self, argument: RemoveImportArguments) -> WorkspaceEdit:
-
-        document = self.base_server.session.get_document(Path(argument.file_name))
+        document = self.server.session.get_document(Path(argument.file_name))
         remove_target = argument.name
 
         tree: Module = parso.parse(document.text)
@@ -90,7 +85,9 @@ class ExecuteRemoveImportMixin(ExecuteCommandBase):
             )
         ]
 
-        return make_default(WorkspaceEdit, documentChanges=document_changes)
+        edit = make_default(WorkspaceEdit, documentChanges=document_changes)
+        params = make_default(ApplyWorkspaceEditParams, edit=edit)
+        self.server.apply_workspace_edit_request(params)
 
     @staticmethod
     def _get_removed_import_name(node: ImportName, remove_target: str):
@@ -198,7 +195,3 @@ class ExecuteRemoveImportMixin(ExecuteCommandBase):
             return node.get_code().strip("\r\n")
 
         return None
-
-    def apply(self, edit: WorkspaceEdit) -> None:
-        params = make_default(ApplyWorkspaceEditParams, edit=edit)
-        self.base_server.apply_workspace_edit_request(params)

@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Optional
 
 import parso
 from parso.python.tree import Module
@@ -18,7 +17,7 @@ from ....lsprotocol.lsprotocol import (
 )
 from ....uri import path_to_uri
 from ....utils import make_default
-from .execute_command_base import ExecuteCommandBase
+from .command_registry import CommandExecutor, registry
 
 REMOVE_VARIABLE_COMMAND = "pyserver.source.removeVariable"
 
@@ -39,23 +38,17 @@ def new_command(file_name: Path, text_range: Range, name: str) -> Command:
     )
 
 
-class ExecuteRemoveVariableMixin(ExecuteCommandBase):
-    def register_command(self):
-        super().register_command()
-        self.command_map[REMOVE_VARIABLE_COMMAND] = self.remove_variable
+@registry.register
+class RemoveVariable(CommandExecutor):
+    command = REMOVE_VARIABLE_COMMAND
 
-    def remove_variable(self, arguments: List[RemoveVariableArguments]) -> None:
-        edit = self._remove_variable(arguments[0])
-        self.apply(edit)
-
-    def _remove_variable(
-        self, arguments: RemoveVariableArguments
-    ) -> Optional[WorkspaceEdit]:
-        document = self.base_server.session.get_document(Path(arguments.file_name))
-        name = arguments.target
+    def execute(self):
+        argument = self.params.arguments[0]
+        document = self.server.session.get_document(Path(argument.file_name))
+        name = argument.target
 
         tree: Module = parso.parse(document.text)
-        pos = Position(**arguments.text_range.end)
+        pos = Position(**argument.text_range.end)
         jedi_post = (pos.line + 1, pos.character)
         leaf: Leaf = tree.get_leaf_for_position(jedi_post)
 
@@ -86,8 +79,6 @@ class ExecuteRemoveVariableMixin(ExecuteCommandBase):
             )
         ]
 
-        return make_default(WorkspaceEdit, documentChanges=document_changes)
-
-    def apply(self, edit: WorkspaceEdit) -> None:
+        edit = make_default(WorkspaceEdit, documentChanges=document_changes)
         params = make_default(ApplyWorkspaceEditParams, edit=edit)
-        self.base_server.apply_workspace_edit_request(params)
+        self.server.apply_workspace_edit_request(params)

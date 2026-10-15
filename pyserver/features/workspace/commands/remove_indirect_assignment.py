@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List
 
 import parso
 from parso.python.tree import Module
@@ -18,7 +17,7 @@ from ....lsprotocol.lsprotocol import (
 )
 from ....uri import path_to_uri
 from ....utils import make_default
-from .execute_command_base import ExecuteCommandBase
+from .command_registry import CommandExecutor, registry
 
 REMOVE_INDIRECT_COMMAND = "pyserver.source.removeIndirectAssignment"
 
@@ -40,26 +39,17 @@ def new_command(file_name: Path, text_range: Range, type_: str, name: str) -> Co
     )
 
 
-class ExecuteRemoveIndirectAssignmentMixin(ExecuteCommandBase):
-    def register_command(self):
-        super().register_command()
-        self.command_map[REMOVE_INDIRECT_COMMAND] = self.remove_indirect_assignment
+@registry.register
+class RemoveIndirectAssignment(CommandExecutor):
+    command = REMOVE_INDIRECT_COMMAND
 
-    def remove_indirect_assignment(
-        self, arguments: List[RemoveIndirectAssignmentArguments]
-    ) -> None:
-
-        edit = self._remove_indirect_assignment(arguments[0])
-        self.apply(edit)
-
-    def _remove_indirect_assignment(
-        self, arguments: RemoveIndirectAssignmentArguments
-    ) -> WorkspaceEdit:
-        document = self.base_server.session.get_document(Path(arguments.file_name))
-        type_, name = arguments.type_, arguments.name
+    def execute(self):
+        argument = self.params.arguments[0]
+        document = self.server.session.get_document(Path(argument.file_name))
+        type_, name = argument.type_, argument.name
 
         tree: Module = parso.parse(document.text)
-        pos = Position(**arguments.text_range.end)
+        pos = Position(**argument.text_range.end)
         jedi_post = (pos.line + 1, pos.character)
         leaf: Leaf = tree.get_leaf_for_position(jedi_post)
 
@@ -90,8 +80,6 @@ class ExecuteRemoveIndirectAssignmentMixin(ExecuteCommandBase):
             )
         ]
 
-        return make_default(WorkspaceEdit, documentChanges=document_changes)
-
-    def apply(self, edit: WorkspaceEdit) -> None:
+        edit = make_default(WorkspaceEdit, documentChanges=document_changes)
         params = make_default(ApplyWorkspaceEditParams, edit=edit)
-        self.base_server.apply_workspace_edit_request(params)
+        self.server.apply_workspace_edit_request(params)

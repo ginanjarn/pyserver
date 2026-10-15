@@ -1,23 +1,12 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List
 
 from rope.refactor.inline import create_inline
 
-from ....lsprotocol.lsprotocol import (
-    ApplyWorkspaceEditParams,
-    Command,
-    Position,
-    WorkspaceEdit,
-)
+from ....lsprotocol.lsprotocol import ApplyWorkspaceEditParams, Command, Position
 from ....utils import make_default
-from .execute_command_base import ExecuteCommandBase
-from .rope_helper import (
-    RopeChangeToRPC,
-    calculate_offset,
-    get_project,
-    get_resource,
-)
+from .command_registry import CommandExecutor, registry
+from .rope_helper import calculate_offset, changeset_to_rpc, get_project, get_resource
 
 INLINE_COMMAND = "pyserver.refactor.inline"
 
@@ -37,27 +26,22 @@ def new_command(file_name: Path, pos: Position) -> Command:
     )
 
 
-class ExecuteInlineMixin(ExecuteCommandBase):
-    def register_command(self):
-        super().register_command()
-        self.command_map[INLINE_COMMAND] = self.make_inline
+@registry.register
+class RefactorInline(CommandExecutor):
+    command = INLINE_COMMAND
 
-    def make_inline(self, arguments: List[InlineArguments]) -> None:
-        edit = self._make_inline(arguments[0])
-        self.apply(edit)
+    def execute(self):
+        argument = self.params.arguments[0]
 
-    def _make_inline(self, argument: InlineArguments) -> WorkspaceEdit:
-
-        root_path = self.base_server.session.root_path
+        root_path = self.server.session.root_path
         file_path = Path(argument.file_name)
         pos = argument.pos
 
-        project = get_project(root_path, self.base_server.session)
+        project = get_project(root_path, self.server.session)
         resource = get_resource(project, file_path)
         offset = calculate_offset(resource.read(), pos)
-        inline_change = create_inline(project, resource, offset).get_changes()
-        return RopeChangeToRPC(inline_change).convert()
+        inlined_change = create_inline(project, resource, offset).get_changes()
+        edit = changeset_to_rpc(inlined_change)
 
-    def apply(self, edit: WorkspaceEdit) -> None:
         params = make_default(ApplyWorkspaceEditParams, edit=edit)
-        self.base_server.apply_workspace_edit_request(params)
+        self.server.apply_workspace_edit_request(params)

@@ -9,6 +9,7 @@ from rope.base.change import (
     MoveResource,
     RemoveResource,
 )
+from rope.base.libutils import path_to_resource
 from rope.base.project import Project
 from rope.base.resources import Resource
 
@@ -23,7 +24,7 @@ from ....lsprotocol.lsprotocol import (
     TextEdit,
     WorkspaceEdit,
 )
-from ....session import Session, DocumentNotFound
+from ....session import DocumentNotFound, Session
 from ....udiff import create_udiff, parse
 from ....uri import path_to_uri
 from ....utils import make_default
@@ -74,9 +75,9 @@ def get_project(root_path: PathLike, session: Session, **kwargs) -> Project:
 def get_resource(project: Project, file_name: PathLike) -> Resource:
     """"""
     # get resource require relative path to root folder
-    res_path = Path(file_name).relative_to(project.address)
+    res_path = Path(file_name)
     # rope raise error on windows path style ('\')
-    return project.get_resource(res_path.as_posix())
+    return path_to_resource(project, res_path.as_posix())
 
 
 def calculate_offset(source: str, pos: Position) -> int:
@@ -148,3 +149,7 @@ class RopeChangeToRPC:
 
     def convertRemoveResource(self, change: RemoveResource):
         return make_default(DeleteFile, uri=path_to_uri(change.resource.real_path))
+
+
+def changeset_to_rpc(change: ChangeSet) -> dict:
+    return RopeChangeToRPC(change).convert()
