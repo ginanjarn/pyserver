@@ -140,15 +140,20 @@ class RopeChangeToRPC:
     def convertMoveResource(self, change: MoveResource):
         return make_default(
             RenameFile,
+            kind="rename",
             oldUri=path_to_uri(change.resource.real_path),
             newUri=path_to_uri(change.new_resource.real_path),
         )
 
     def convertCreateResource(self, change: CreateResource):
-        return make_default(CreateFile, uri=path_to_uri(change.resource.real_path))
+        return make_default(
+            CreateFile, kind="create", uri=path_to_uri(change.resource.real_path)
+        )
 
     def convertRemoveResource(self, change: RemoveResource):
-        return make_default(DeleteFile, uri=path_to_uri(change.resource.real_path))
+        return make_default(
+            DeleteFile, kind="delete", uri=path_to_uri(change.resource.real_path)
+        )
 
 
 def changeset_to_rpc(change: ChangeSet) -> dict:

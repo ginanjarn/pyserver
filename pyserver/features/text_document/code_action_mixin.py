@@ -1,5 +1,7 @@
 from typing import Callable, List, Optional, Tuple, Union
 
+from parso import parse as ast_parse
+
 from ...base_server import BaseServer
 from ...lsprotocol.lsprotocol import CodeActionKind, Diagnostic, Range
 from ...lsprotocol.server import CodeAction, CodeActionParams, Command
@@ -9,6 +11,7 @@ from ...utils import make_default
 from ..workspace.commands import (
     refactor_extract,
     refactor_inline,
+    refactor_move,
     remove_import,
     remove_indirect_assignment,
     remove_variable,
@@ -151,6 +154,28 @@ def do_extract(
     cmd1 = refactor_extract.new_command(file_name, text_range, "variable")
     cmd2 = refactor_extract.new_command(file_name, text_range, "method")
     return [command_to_action(cmd1, kind), command_to_action(cmd2, kind)]
+
+
+@action_manager.register(CodeActionKind.Refactor)
+def do_move(
+    kind, document: Document, text_range: Range, diagnostics: List[Diagnostic]
+) -> List[CodeAction]:
+    file_name = document.file_name
+    pos = text_range.start
+
+    tree = ast_parse(document.text)
+    leaf = tree.get_leaf_for_position((pos.line + 1, pos.character))
+
+    move_commands = [refactor_move.new_move_module_command(file_name)]
+    if leaf and leaf.parent.type in {"classdef", "funcdef"}:
+        move_commands.extend(
+            [
+                refactor_move.new_move_method_command(file_name, pos),
+                refactor_move.new_move_global_command(file_name, pos),
+            ]
+        )
+
+    return [command_to_action(c, kind) for c in move_commands]
 
 
 class DocumentCodeActionMixin(BaseServer):
