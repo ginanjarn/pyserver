@@ -31,14 +31,6 @@ class ExtractVariableArguments(_ExtractArguments):
     """"""
 
 
-def get_extractor(command: str) -> Union[ExtractVariable, ExtractMethod]:
-    extractors = {
-        EXTRACT_VARIABLE_COMMAND: ExtractVariable,
-        EXTRACT_METHOD_COMMAND: ExtractMethod,
-    }
-    return extractors[command]
-
-
 def extract_variable_command(
     file_name: Path, text_range: Range, extract_name: str = ""
 ) -> Command:
@@ -61,6 +53,22 @@ def extract_method_command(
     )
 
 
+_var_count = 0
+_meth_count = 0
+
+
+def var_increment() -> int:
+    global _var_count
+    _var_count += 1
+    return _var_count
+
+
+def meth_increment() -> int:
+    global _meth_count
+    _meth_count += 1
+    return _meth_count
+
+
 @registry.register
 class RefactorExtractVariable(CommandExecutor):
     command = EXTRACT_VARIABLE_COMMAND
@@ -76,8 +84,9 @@ class RefactorExtractVariable(CommandExecutor):
         start = calculate_offset(resource.read(), argument.text_range.start)
         end = calculate_offset(resource.read(), argument.text_range.end)
 
+        extract_name = argument.extract_name or "variable%s" % var_increment()
         extracted_change = ExtractVariable(project, resource, start, end).get_changes(
-            argument.extract_name
+            extract_name
         )
         edit = changeset_to_rpc(extracted_change)
         params = make_default(ApplyWorkspaceEditParams, edit=edit)
@@ -99,8 +108,9 @@ class RefactorExtractMethod(CommandExecutor):
         start = calculate_offset(resource.read(), argument.text_range.start)
         end = calculate_offset(resource.read(), argument.text_range.end)
 
+        extract_name = argument.extract_name or "method%s" % meth_increment()
         extracted_change = ExtractMethod(project, resource, start, end).get_changes(
-            argument.extract_name
+            extract_name
         )
         edit = changeset_to_rpc(extracted_change)
 
