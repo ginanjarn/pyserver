@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal, Union
+from typing import Union
 
 from rope.refactor.extract import ExtractMethod, ExtractVariable
 
@@ -9,8 +9,9 @@ from ....utils import make_default
 from .command_registry import CommandExecutor, registry
 from .rope_helper import calculate_offset, changeset_to_rpc, get_project, get_resource
 
-EXTRACT_VARIABLE_COMMAND = "pyserver.refactor.extract.variable"
-EXTRACT_METHOD_COMMAND = "pyserver.refactor.extract.method"
+EXTRACT = "pyserver.refactor.extract"
+EXTRACT_VARIABLE_COMMAND = f"{EXTRACT}.variable"
+EXTRACT_METHOD_COMMAND = f"{EXTRACT}.method"
 
 
 @dataclass
@@ -38,22 +39,25 @@ def get_extractor(command: str) -> Union[ExtractVariable, ExtractMethod]:
     return extractors[command]
 
 
-def new_command(
-    file_name: Path,
-    text_range: Range,
-    target: Literal["method", "variable"],
-    extract_name: str = "",
+def extract_variable_command(
+    file_name: Path, text_range: Range, extract_name: str = ""
 ) -> Command:
-
-    command = (
-        EXTRACT_VARIABLE_COMMAND if target == "variable" else EXTRACT_METHOD_COMMAND
-    )
-    extract_name = extract_name or f"{target}1"
     return Command(
-        f"Extract to {target}",
+        "Extract as variable",
         "",
-        command,
-        [_ExtractArguments(file_name, text_range, extract_name)],
+        EXTRACT_VARIABLE_COMMAND,
+        [ExtractVariableArguments(file_name, text_range, extract_name)],
+    )
+
+
+def extract_method_command(
+    file_name: Path, text_range: Range, extract_name: str = ""
+) -> Command:
+    return Command(
+        "Extract as method",
+        "",
+        EXTRACT_METHOD_COMMAND,
+        [ExtractMethodArguments(file_name, text_range, extract_name)],
     )
 
 

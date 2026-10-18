@@ -26,7 +26,7 @@ class SortImportsArguments:
     file_name: Path
 
 
-def new_command(file_name: Path) -> Command:
+def sort_import_command(file_name: Path) -> Command:
     return Command(
         "Sort imports",
         "",

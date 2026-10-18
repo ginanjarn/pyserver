@@ -30,7 +30,7 @@ class RemoveIndirectAssignmentArguments:
     name: str
 
 
-def new_command(file_name: Path, text_range: Range, type_: str, name: str) -> Command:
+def remove_indirect_assignment_command(file_name: Path, text_range: Range, type_: str, name: str) -> Command:
     return Command(
         f"Remove '{type_} {name}'",
         "",

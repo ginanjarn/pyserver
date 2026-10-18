@@ -29,7 +29,7 @@ class RemoveImportArguments:
     name: str
 
 
-def new_command(file_name: Path, text_range: Range, name: str) -> Command:
+def remove_import_command(file_name: Path, text_range: Range, name: str) -> Command:
     return Command(
         f"Remove imported name {name!r}",
         "",

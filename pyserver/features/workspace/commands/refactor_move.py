@@ -30,7 +30,7 @@ class MoveModuleArguments(MoveArguments):
     package_name: Path
 
 
-def new_move_module_command(file_name: Path) -> Command:
+def move_module_command(file_name: Path) -> Command:
     args = make_default(MoveModuleArguments, file_name=file_name)
     return Command("Move module...", "", MOVE_MODULE_COMMAND, [args])
 
@@ -41,7 +41,7 @@ class MoveMethodArguments(MoveArguments):
     attr_name: str
 
 
-def new_move_method_command(file_name: Path, pos: Position) -> Command:
+def move_method_command(file_name: Path, pos: Position) -> Command:
     args = make_default(MoveMethodArguments, file_name=file_name, pos=pos)
     return Command("Move method...", "", MOVE_METHOD_COMMAND, [args])
 
@@ -52,7 +52,7 @@ class MoveGlobalArguments(MoveArguments):
     module_name: Path
 
 
-def new_move_global_command(file_name: Path, pos: Position) -> Command:
+def move_global_command(file_name: Path, pos: Position) -> Command:
     args = make_default(MoveGlobalArguments, file_name=file_name, pos=pos)
     return Command("Move global...", "", MOVE_GLOBAL_COMMAND, [args])
 

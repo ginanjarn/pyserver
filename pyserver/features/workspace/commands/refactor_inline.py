@@ -17,7 +17,7 @@ class InlineArguments:
     pos: Position
 
 
-def new_command(file_name: Path, pos: Position) -> Command:
+def inline_command(file_name: Path, pos: Position) -> Command:
     return Command(
         "Inline...",
         "",

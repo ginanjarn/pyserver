@@ -36,7 +36,7 @@ CodeActionGenerator = Callable[
 ]
 
 
-class CodeActionManager:
+class CodeActionRegistry:
 
     def __init__(self) -> None:
         self._actions: List[Tuple[CodeActionGenerator, CodeActionKind]] = []
@@ -73,14 +73,14 @@ class CodeActionManager:
         return flatten(code_actions)
 
 
-action_manager = CodeActionManager()
+registry = CodeActionRegistry()
 
 
 def command_to_action(c: Command, kind: CodeActionKind) -> CodeAction:
     return make_default(CodeAction, title=c.title, kind=kind, command=c)
 
 
-@action_manager.register(CodeActionKind.QuickFix)
+@registry.register(CodeActionKind.QuickFix)
 def remove_unused_import(
     kind, document: Document, text_range: Range, diagnostics: List[Diagnostic]
 ) -> List[CodeAction]:
@@ -88,14 +88,14 @@ def remove_unused_import(
     file_name = document.file_name
     unused_imports = [d for d in diagnostics if d.code == "F401"]
     remove_commands = [
-        remove_import.new_command(file_name, d["range"], d.data["name"])
+        remove_import.remove_import_command(file_name, d["range"], d.data["name"])
         for d in unused_imports
     ]
 
     return [command_to_action(c, kind) for c in remove_commands]
 
 
-@action_manager.register(CodeActionKind.QuickFix)
+@registry.register(CodeActionKind.QuickFix)
 def remove_unused_variable(
     kind, document: Document, text_range: Range, diagnostics: List[Diagnostic]
 ) -> List[CodeAction]:
@@ -110,7 +110,7 @@ def remove_unused_variable(
     return [command_to_action(c, kind) for c in remove_commands]
 
 
-@action_manager.register(CodeActionKind.QuickFix)
+@registry.register(CodeActionKind.QuickFix)
 def remove_unused_indirect_assignment(
     kind, document: Document, text_range: Range, diagnostics: List[Diagnostic]
 ) -> List[CodeAction]:
@@ -118,7 +118,7 @@ def remove_unused_indirect_assignment(
     file_name = document.file_name
     unused_assignment = [d for d in diagnostics if d.code == "F824"]
     remove_commands = [
-        remove_indirect_assignment.new_command(
+        remove_indirect_assignment.remove_indirect_assignment_command(
             file_name, d["range"], d.data["type"], d.data["name"]
         )
         for d in unused_assignment
@@ -127,38 +127,40 @@ def remove_unused_indirect_assignment(
     return [command_to_action(c, kind) for c in remove_commands]
 
 
-@action_manager.register(CodeActionKind.SourceOrganizeImports)
+@registry.register(CodeActionKind.SourceOrganizeImports)
 def sort_source_imports(
     kind, document: Document, text_range: Range, diagnostics: List[Diagnostic]
 ) -> List[CodeAction]:
 
     file_name = document.file_name
-    cmd = sort_imports.new_command(file_name)
+    cmd = sort_imports.sort_import_command(file_name)
     return [command_to_action(cmd, kind)]
 
 
-@action_manager.register(CodeActionKind.RefactorInline)
+@registry.register(CodeActionKind.RefactorInline)
 def do_inline(
     kind, document: Document, text_range: Range, diagnostics: List[Diagnostic]
 ) -> List[CodeAction]:
 
     file_name = document.file_name
-    cmd = refactor_inline.new_command(file_name, text_range.start)
+    cmd = refactor_inline.inline_command(file_name, text_range.start)
     return [command_to_action(cmd, kind)]
 
 
-@action_manager.register(CodeActionKind.RefactorExtract)
+@registry.register(CodeActionKind.RefactorExtract)
 def do_extract(
     kind, document: Document, text_range: Range, diagnostics: List[Diagnostic]
 ) -> List[CodeAction]:
 
     file_name = document.file_name
-    cmd1 = refactor_extract.new_command(file_name, text_range, "variable")
-    cmd2 = refactor_extract.new_command(file_name, text_range, "method")
-    return [command_to_action(cmd1, kind), command_to_action(cmd2, kind)]
+    extract_commands = [
+        refactor_extract.extract_variable_command(file_name, text_range),
+        refactor_extract.extract_method_command(file_name, text_range),
+    ]
+    return [command_to_action(c, kind) for c in extract_commands]
 
 
-@action_manager.register(CodeActionKind.Refactor)
+@registry.register(CodeActionKind.Refactor)
 def do_move(
     kind, document: Document, text_range: Range, diagnostics: List[Diagnostic]
 ) -> List[CodeAction]:
@@ -168,19 +170,29 @@ def do_move(
     tree = ast_parse(document.text)
     leaf = tree.get_leaf_for_position((pos.line + 1, pos.character))
 
-    move_commands = [refactor_move.new_move_module_command(file_name)]
-    if leaf and leaf.parent.type in {"classdef", "funcdef"}:
-        move_commands.extend(
-            [
-                refactor_move.new_move_method_command(file_name, pos),
-                refactor_move.new_move_global_command(file_name, pos),
-            ]
-        )
+    move_commands = [
+        refactor_move.move_module_command(file_name),
+    ]
+
+    if leaf:
+        if node := leaf.search_ancestor("funcdef", "classdef"):
+            if node.parent.type == "file_input":
+                move_commands.append(
+                    refactor_move.move_global_command(file_name, pos),
+                )
+
+            parent = node.parent
+            if parent.type == "suite":
+                parent = parent.parent
+            if node.type == "funcdef" and parent.type == "classdef":
+                move_commands.append(
+                    refactor_move.move_method_command(file_name, pos),
+                )
 
     return [command_to_action(c, kind) for c in move_commands]
 
 
-@action_manager.register(CodeActionKind.Refactor)
+@registry.register(CodeActionKind.Refactor)
 def do_change_signature(
     kind, document: Document, text_range: Range, diagnostics: List[Diagnostic]
 ) -> List[CodeAction]:
@@ -193,25 +205,26 @@ def do_change_signature(
     if not leaf:
         return []
 
-    func: Function = leaf.search_ancestor("funcdef")
-    if not func:
+    parent = leaf.parent
+    if parent.type != "funcdef":
         return []
 
+    func: Function = parent
     row, col = func.name.start_pos
     func_pos = Position(row - 1, col)
     arguments = [p.name.value for p in func.get_params()]
-    return [
-        refactor_change_signature.new_normalize_arguments_command(file_name, func_pos),
-        refactor_change_signature.new_add_argument_command(
+
+    change_signature_commands = [
+        refactor_change_signature.normalize_arguments_command(file_name, func_pos),
+        refactor_change_signature.add_argument_command(file_name, func_pos, arguments),
+        refactor_change_signature.remove_argument_command(
             file_name, func_pos, arguments
         ),
-        refactor_change_signature.new_remove_argument_command(
-            file_name, func_pos, arguments
-        ),
-        refactor_change_signature.new_reorder_arguments_command(
+        refactor_change_signature.reorder_arguments_command(
             file_name, func_pos, arguments
         ),
     ]
+    return [command_to_action(c, kind) for c in change_signature_commands]
 
 
 class DocumentCodeActionMixin(BaseServer):
@@ -224,4 +237,4 @@ class DocumentCodeActionMixin(BaseServer):
         text_range = params.range
         diagnostics = params.context.get("diagnostics", [])
         only = params.context.get("only", [])
-        return action_manager.get_code_actions(document, text_range, diagnostics, only)
+        return registry.get_code_actions(document, text_range, diagnostics, only)

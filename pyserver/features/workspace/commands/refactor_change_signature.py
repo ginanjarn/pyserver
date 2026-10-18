@@ -42,7 +42,7 @@ class NormalizeArgumens(ChangeSignatureArguments):
     """"""
 
 
-def new_normalize_arguments_command(file_name: Path, pos: Position) -> Command:
+def normalize_arguments_command(file_name: Path, pos: Position) -> Command:
     args = NormalizeArgumens(file_name, pos)
     return Command("Normalize arguments", "", NORMALIZE_ARGUMENT_COMMAND, [args])
 
@@ -53,7 +53,7 @@ class RemoveArgument(ChangeSignatureArguments):
     arguments: Optional[List[str]] = None
 
 
-def new_remove_argument_command(
+def remove_argument_command(
     file_name: Path, pos: Position, arguments: Optional[List[str]] = None
 ) -> Command:
     args = make_default(RemoveArgument, file_name, pos, arguments=arguments)
@@ -69,7 +69,7 @@ class AddArgument(ChangeSignatureArguments):
     arguments: Optional[List[str]] = None
 
 
-def new_add_argument_command(
+def add_argument_command(
     file_name: Path, pos: Position, arguments: Optional[List[str]] = None
 ) -> Command:
     args = make_default(AddArgument, file_name, pos, arguments=arguments)
@@ -82,7 +82,7 @@ class ReorderArguments(ChangeSignatureArguments):
     arguments: Optional[List[str]] = None
 
 
-def new_reorder_arguments_command(
+def reorder_arguments_command(
     file_name: Path, pos: Position, arguments: Optional[List[str]] = None
 ) -> Command:
     args = make_default(ReorderArguments, file_name, pos, arguments=arguments)
