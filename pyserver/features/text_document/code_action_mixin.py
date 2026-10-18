@@ -1,14 +1,16 @@
 from typing import Callable, List, Optional, Tuple, Union
 
 from parso import parse as ast_parse
+from parso.python.tree import Function
 
 from ...base_server import BaseServer
-from ...lsprotocol.lsprotocol import CodeActionKind, Diagnostic, Range
+from ...lsprotocol.lsprotocol import CodeActionKind, Diagnostic, Range, Position
 from ...lsprotocol.server import CodeAction, CodeActionParams, Command
 from ...session import Document
 from ...uri import uri_to_path
 from ...utils import make_default
 from ..workspace.commands import (
+    refactor_change_signature,
     refactor_extract,
     refactor_inline,
     refactor_move,
@@ -176,6 +178,40 @@ def do_move(
         )
 
     return [command_to_action(c, kind) for c in move_commands]
+
+
+@action_manager.register(CodeActionKind.Refactor)
+def do_change_signature(
+    kind, document: Document, text_range: Range, diagnostics: List[Diagnostic]
+) -> List[CodeAction]:
+
+    file_name = document.file_name
+    pos = text_range.start
+
+    tree = ast_parse(document.text)
+    leaf = tree.get_leaf_for_position((pos.line + 1, pos.character))
+    if not leaf:
+        return []
+
+    func: Function = leaf.search_ancestor("funcdef")
+    if not func:
+        return []
+
+    row, col = func.name.start_pos
+    func_pos = Position(row - 1, col)
+    arguments = [p.name.value for p in func.get_params()]
+    return [
+        refactor_change_signature.new_normalize_arguments_command(file_name, func_pos),
+        refactor_change_signature.new_add_argument_command(
+            file_name, func_pos, arguments
+        ),
+        refactor_change_signature.new_remove_argument_command(
+            file_name, func_pos, arguments
+        ),
+        refactor_change_signature.new_reorder_arguments_command(
+            file_name, func_pos, arguments
+        ),
+    ]
 
 
 class DocumentCodeActionMixin(BaseServer):
