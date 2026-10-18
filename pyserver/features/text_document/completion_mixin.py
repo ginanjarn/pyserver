@@ -26,11 +26,12 @@ class Params:
         return self.line + 1, self.character
 
 
-IDENTIFIER_TYPE = frozenset({"name", "keyword"})
-CALLABLE_TYPE = frozenset({"class", "function"})
-LITERAL_TYPE = frozenset({"string", "fstring_string", "number"})
-ENDMARKER_TYPE = frozenset({"endmarker", "newline"})
-CLOSING_PUNCTUATION = frozenset({":", ")", "]", "}"})
+IDENTIFIER_TYPE = "name"
+KEYWORD_TYPE = "keyword"
+CALLABLE_TYPES = frozenset({"class", "function"})
+LITERAL_TYPES = frozenset({"string", "fstring_string", "number"})
+ENDMARKER_TYPES = frozenset({"endmarker", "newline"})
+CLOSING_PUNCTUATIONS = frozenset({":", ")", "]", "}"})
 # 1st element of sys.path is working directory
 LIBRARY_PATH = tuple(sys.path[1:])
 
@@ -51,19 +52,19 @@ class ResultItem:
         self.kind = kind
 
     def signature(self) -> str:
-        if self.kind not in CALLABLE_TYPE:
+        if self.kind not in CALLABLE_TYPES:
             return ""
         returns = f" -> {self.signature_returns}" if self.signature_returns else ""
         return f"{self.text}({self.signature_params}){returns}"
 
     def insert_text(
-        self, append_bracket: bool = False, full_signature: bool = False
+        self, append_bracket: bool = False, maybe_override: bool = False
     ) -> str:
         if self.kind != "function":
             return self.text
         if not append_bracket:
             return self.text
-        if full_signature and self.signature_params[:4] == "self":
+        if maybe_override and self.signature_params[:4] == "self":
             return f"{self.signature()}:"
         if not self.signature_params:
             return f"{self.text}()"
@@ -80,7 +81,7 @@ class CompletionProvider:
         )
         self.text_edit_range = {}
         self.is_append_bracket = False
-        self.is_override = False
+        self.maybe_override = False
 
     def execute(self) -> List[Completion]:
         jedi_rowcol = self.params.jedi_rowcol()
@@ -92,7 +93,7 @@ class CompletionProvider:
             self.script._code_lines[self.params.line],  # Text line at cursor location
             cursor_leaf,
         )
-        self.is_override = self._check_is_override(cursor_leaf)
+        self.maybe_override = self._check_maybe_override(cursor_leaf)
 
         if not self._is_return_completion(cursor_leaf):
             return []
@@ -109,27 +110,28 @@ class CompletionProvider:
             return True
 
         leaf_type = leaf.type
-        if leaf_type in IDENTIFIER_TYPE:
+        if leaf_type == IDENTIFIER_TYPE:
             return True
 
-        if leaf_type in LITERAL_TYPE:
+        if leaf_type in LITERAL_TYPES:
             return False
 
-        if leaf_type in ENDMARKER_TYPE:
-            prev = leaf.get_previous_leaf()
+        prev = leaf.get_previous_leaf()
+
+        # after keyword e.g. 'import <cursor>'
+        if prev and prev.type == KEYWORD_TYPE:
+            return True
+
+        if leaf_type in ENDMARKER_TYPES:
             if not prev:
                 return False
 
-            # after keyword eg: 'import <cursor>'
-            if prev.type == "keyword":
-                return True
-
-            # after closing operator eg: 'def fn()<cursor>'
-            if prev.value in CLOSING_PUNCTUATION:
+            # after closing operator e.g. 'def fn()<cursor>'
+            if prev.value in CLOSING_PUNCTUATIONS:
                 return False
             return True
 
-        if leaf.value in CLOSING_PUNCTUATION:
+        if leaf.value in CLOSING_PUNCTUATIONS:
             return False
         return True
 
@@ -140,7 +142,7 @@ class CompletionProvider:
         if leaf.value == "(":
             return False
 
-        # followed by open bracket
+        # followed by open bracket e.g. 'print<cursor> ('
         if (next_leaf := leaf.get_next_leaf()) and next_leaf.value == "(":
             return False
         # import statement
@@ -158,7 +160,7 @@ class CompletionProvider:
 
         return True
 
-    def _check_is_override(self, leaf: Optional[Leaf]) -> bool:
+    def _check_maybe_override(self, leaf: Optional[Leaf]) -> bool:
         if not leaf:
             return False
         if (prev := leaf.get_previous_leaf()) and prev.value == "def":
@@ -170,7 +172,7 @@ class CompletionProvider:
     ) -> dict:
         """get replaced text range"""
 
-        if leaf and leaf.type == "name":
+        if leaf and leaf.type == IDENTIFIER_TYPE:
             start = leaf.start_pos
             end = leaf.end_pos
         else:
@@ -206,7 +208,7 @@ class CompletionProvider:
         annotation = ""
 
         # only get signatures for class and function
-        if kind in CALLABLE_TYPE:
+        if kind in CALLABLE_TYPES:
             try:
                 signatures = completion.get_signatures()
                 visible_signature = signatures[0]
@@ -238,12 +240,12 @@ class CompletionProvider:
             except (KeyError, AttributeError):
                 item = self.get_completion_item(completion)
                 # store
-                if item.kind in CALLABLE_TYPE:
+                if item.kind in CALLABLE_TYPES:
                     self.cached_items[(module_path, name)] = item
         else:
             item = self.get_completion_item(completion)
 
-        insert_text = item.insert_text(self.is_append_bracket, self.is_override)
+        insert_text = item.insert_text(self.is_append_bracket, self.maybe_override)
         return {
             "label": item.text,
             "labelDetails": {},
