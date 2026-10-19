@@ -5,14 +5,10 @@ from re import compile
 from rope.base.change import ChangeSet
 from rope.refactor.move import MoveGlobal, MoveMethod, MoveModule
 
-from ....lsprotocol.lsprotocol import (
-    ApplyWorkspaceEditParams,
-    Command,
-    Position,
-)
+from ....lsprotocol.lsprotocol import ApplyWorkspaceEditParams, Command, Position
 from ....utils import make_default
+from ...rope_helper import calculate_offset, changeset_to_rpc, get_project, get_resource
 from .command_registry import CommandExecutor, registry
-from .rope_helper import calculate_offset, changeset_to_rpc, get_project, get_resource
 
 REFACTOR_MOVE = "pyserver.refactor.move"
 MOVE_MODULE_COMMAND = f"{REFACTOR_MOVE}.module"

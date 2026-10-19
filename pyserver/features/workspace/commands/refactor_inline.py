@@ -5,8 +5,8 @@ from rope.refactor.inline import create_inline
 
 from ....lsprotocol.lsprotocol import ApplyWorkspaceEditParams, Command, Position
 from ....utils import make_default
+from ...rope_helper import calculate_offset, changeset_to_rpc, get_project, get_resource
 from .command_registry import CommandExecutor, registry
-from .rope_helper import calculate_offset, changeset_to_rpc, get_project, get_resource
 
 INLINE_COMMAND = "pyserver.refactor.inline"
 

@@ -13,21 +13,11 @@ from rope.base.libutils import path_to_resource
 from rope.base.project import Project
 from rope.base.resources import Resource
 
-from ....lsprotocol.lsprotocol import (
-    CreateFile,
-    DeleteFile,
-    Position,
-    Range,
-    RenameFile,
-    TextDocumentEdit,
-    TextDocumentIdentifier,
-    TextEdit,
-    WorkspaceEdit,
-)
-from ....session import DocumentNotFound, Session
-from ....udiff import create_udiff, parse
-from ....uri import path_to_uri
-from ....utils import make_default
+from pyserver.lsprotocol.lsprotocol import CreateFile, DeleteFile, Position, Range, RenameFile, TextDocumentEdit, TextDocumentIdentifier, TextEdit, WorkspaceEdit
+from pyserver.session import DocumentNotFound, Session
+from pyserver.udiff import create_udiff, parse
+from pyserver.uri import path_to_uri
+from pyserver.utils import make_default
 
 
 class LSPFileSystemCommands:

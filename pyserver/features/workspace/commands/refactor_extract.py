@@ -1,13 +1,12 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Union
 
 from rope.refactor.extract import ExtractMethod, ExtractVariable
 
 from ....lsprotocol.lsprotocol import ApplyWorkspaceEditParams, Command, Range
 from ....utils import make_default
+from ...rope_helper import calculate_offset, changeset_to_rpc, get_project, get_resource
 from .command_registry import CommandExecutor, registry
-from .rope_helper import calculate_offset, changeset_to_rpc, get_project, get_resource
 
 EXTRACT = "pyserver.refactor.extract"
 EXTRACT_VARIABLE_COMMAND = f"{EXTRACT}.variable"

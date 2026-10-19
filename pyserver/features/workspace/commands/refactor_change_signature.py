@@ -10,19 +10,15 @@ from rope.refactor.change_signature import (
     ChangeSignature,
 )
 
-from ....lsprotocol.lsprotocol import (
-    ApplyWorkspaceEditParams,
-    Command,
-    Position,
-)
+from ....lsprotocol.lsprotocol import ApplyWorkspaceEditParams, Command, Position
 from ....utils import make_default
-from .command_registry import CommandExecutor, registry
-from .rope_helper import (
+from ...rope_helper import (
     calculate_offset,
     changeset_to_rpc,
     get_project,
     get_resource,
 )
+from .command_registry import CommandExecutor, registry
 
 CHANGE_SIGNATURE = "pyserver.refactor.changeSignature"
 NORMALIZE_ARGUMENT_COMMAND = f"{CHANGE_SIGNATURE}.normalize"
