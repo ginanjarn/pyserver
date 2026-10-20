@@ -1,4 +1,5 @@
 from .base_server import BaseServer
+from .features.document_synchronization_mixin import DocumentSynchronizationMixin
 from .features.initialize_mixin import InitializeMixin
 from .features.text_document.code_action_mixin import DocumentCodeActionMixin
 from .features.text_document.completion_mixin import DocumentCompletionMixin
@@ -10,7 +11,6 @@ from .features.text_document.prepare_rename_mixin import DocumentPepareRenameMix
 from .features.text_document.rename_mixin import DocumentRenameMixin
 from .features.text_document.signature_help_mixin import DocumentSignatureHelpMixin
 from .features.text_document.symbol_mixin import DocumentSymbolMixin
-from .features.text_document.synchronization_mixin import DocumentSynchronizationMixin
 from .features.workspace.execute_command_mixin import WorkspaceExecuteCommandMixin
 
 

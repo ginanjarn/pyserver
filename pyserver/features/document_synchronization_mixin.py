@@ -2,16 +2,11 @@ import logging
 from collections import namedtuple
 from typing import List
 
-from ...base_server import BaseServer
-from ...lsprotocol.lsprotocol import TextDocumentContentChangeEvent
-from ...lsprotocol.server import (
-    DidChangeTextDocumentParams,
-    DidCloseTextDocumentParams,
-    DidOpenTextDocumentParams,
-    DidSaveTextDocumentParams,
-)
-from ...session import Document
-from ...uri import uri_to_path
+from pyserver.base_server import BaseServer
+from pyserver.lsprotocol.lsprotocol import TextDocumentContentChangeEvent
+from pyserver.lsprotocol.server import DidChangeTextDocumentParams, DidCloseTextDocumentParams, DidOpenTextDocumentParams, DidSaveTextDocumentParams
+from pyserver.session import Document
+from pyserver.uri import uri_to_path
 
 LOGGER = logging.getLogger(__name__)
 LineCharacter = namedtuple("LineCharacter", ["line", "character"])
