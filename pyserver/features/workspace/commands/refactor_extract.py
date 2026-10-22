@@ -6,7 +6,7 @@ from rope.refactor.extract import ExtractMethod, ExtractVariable
 from ....lsprotocol.lsprotocol import ApplyWorkspaceEditParams, Command, Range
 from ....utils import make_default
 from ...rope_helper import calculate_offset, changeset_to_rpc, get_project, get_resource
-from .command_registry import CommandExecutor, registry
+from .command_registry import REGISTRY, CommandExecutor
 
 EXTRACT = "pyserver.refactor.extract"
 EXTRACT_VARIABLE_COMMAND = f"{EXTRACT}.variable"
@@ -68,7 +68,7 @@ def meth_increment() -> int:
     return _meth_count
 
 
-@registry.register
+@REGISTRY.register
 class RefactorExtractVariable(CommandExecutor):
     command = EXTRACT_VARIABLE_COMMAND
 
@@ -92,7 +92,7 @@ class RefactorExtractVariable(CommandExecutor):
         self.server.apply_workspace_edit_request(params)
 
 
-@registry.register
+@REGISTRY.register
 class RefactorExtractMethod(CommandExecutor):
     command = EXTRACT_METHOD_COMMAND
 

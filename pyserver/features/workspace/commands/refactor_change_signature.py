@@ -12,13 +12,8 @@ from rope.refactor.change_signature import (
 
 from ....lsprotocol.lsprotocol import ApplyWorkspaceEditParams, Command, Position
 from ....utils import make_default
-from ...rope_helper import (
-    calculate_offset,
-    changeset_to_rpc,
-    get_project,
-    get_resource,
-)
-from .command_registry import CommandExecutor, registry
+from ...rope_helper import calculate_offset, changeset_to_rpc, get_project, get_resource
+from .command_registry import REGISTRY, CommandExecutor
 
 CHANGE_SIGNATURE = "pyserver.refactor.changeSignature"
 NORMALIZE_ARGUMENT_COMMAND = f"{CHANGE_SIGNATURE}.normalize"
@@ -85,7 +80,7 @@ def reorder_arguments_command(
     return Command("Reorder arguments...", "", REORDER_ARGUMENT_COMMAND, [args])
 
 
-@registry.register
+@REGISTRY.register
 class NormalizeArguments(CommandExecutor):
     command = NORMALIZE_ARGUMENT_COMMAND
 
@@ -108,7 +103,7 @@ class NormalizeArguments(CommandExecutor):
         self.server.apply_workspace_edit_request(params)
 
 
-@registry.register
+@REGISTRY.register
 class AddFunctionArgument(CommandExecutor):
     command = ADD_ARGUMENT_COMMAND
 
@@ -137,7 +132,7 @@ class AddFunctionArgument(CommandExecutor):
         self.server.apply_workspace_edit_request(params)
 
 
-@registry.register
+@REGISTRY.register
 class RemoveFunctionArgument(CommandExecutor):
     command = REMOVE_ARGUMENT_COMMAND
 
@@ -160,7 +155,7 @@ class RemoveFunctionArgument(CommandExecutor):
         self.server.apply_workspace_edit_request(params)
 
 
-@registry.register
+@REGISTRY.register
 class ReorderFunctionArguments(CommandExecutor):
     command = REORDER_ARGUMENT_COMMAND
 

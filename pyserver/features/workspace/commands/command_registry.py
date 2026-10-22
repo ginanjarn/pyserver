@@ -36,4 +36,4 @@ class CommandRegistry:
         executor.execute()
 
 
-registry = CommandRegistry()
+REGISTRY = CommandRegistry()

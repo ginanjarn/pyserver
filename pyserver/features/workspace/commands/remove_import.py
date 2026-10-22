@@ -17,7 +17,7 @@ from ....lsprotocol.lsprotocol import (
 )
 from ....uri import path_to_uri
 from ....utils import make_default
-from .command_registry import CommandExecutor, registry
+from .command_registry import REGISTRY, CommandExecutor
 
 REMOVE_IMPORT_COMMAND = "pyserver.organizeImports.remove"
 
@@ -38,7 +38,7 @@ def remove_import_command(file_name: Path, text_range: Range, name: str) -> Comm
     )
 
 
-@registry.register
+@REGISTRY.register
 class RemoveImportName(CommandExecutor):
     command = REMOVE_IMPORT_COMMAND
 

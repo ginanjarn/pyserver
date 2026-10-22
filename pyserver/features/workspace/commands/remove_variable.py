@@ -17,7 +17,7 @@ from ....lsprotocol.lsprotocol import (
 )
 from ....uri import path_to_uri
 from ....utils import make_default
-from .command_registry import CommandExecutor, registry
+from .command_registry import REGISTRY, CommandExecutor
 
 REMOVE_VARIABLE_COMMAND = "pyserver.source.removeVariable"
 
@@ -38,7 +38,7 @@ def new_command(file_name: Path, text_range: Range, name: str) -> Command:
     )
 
 
-@registry.register
+@REGISTRY.register
 class RemoveVariable(CommandExecutor):
     command = REMOVE_VARIABLE_COMMAND
 

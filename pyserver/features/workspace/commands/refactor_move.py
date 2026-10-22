@@ -8,7 +8,7 @@ from rope.refactor.move import MoveGlobal, MoveMethod, MoveModule
 from ....lsprotocol.lsprotocol import ApplyWorkspaceEditParams, Command, Position
 from ....utils import make_default
 from ...rope_helper import calculate_offset, changeset_to_rpc, get_project, get_resource
-from .command_registry import CommandExecutor, registry
+from .command_registry import REGISTRY, CommandExecutor
 
 REFACTOR_MOVE = "pyserver.refactor.move"
 MOVE_MODULE_COMMAND = f"{REFACTOR_MOVE}.module"
@@ -53,7 +53,7 @@ def move_global_command(file_name: Path, pos: Position) -> Command:
     return Command("Move global...", "", MOVE_GLOBAL_COMMAND, [args])
 
 
-@registry.register
+@REGISTRY.register
 class RefactorMoveModule(CommandExecutor):
     command = MOVE_MODULE_COMMAND
 
@@ -72,7 +72,7 @@ class RefactorMoveModule(CommandExecutor):
         self.server.apply_workspace_edit_request(params)
 
 
-@registry.register
+@REGISTRY.register
 class RefactorMoveMethod(CommandExecutor):
     command = MOVE_METHOD_COMMAND
 
@@ -92,7 +92,7 @@ class RefactorMoveMethod(CommandExecutor):
         self.server.apply_workspace_edit_request(params)
 
 
-@registry.register
+@REGISTRY.register
 class RefactorMoveGlobal(CommandExecutor):
     command = MOVE_GLOBAL_COMMAND
 

@@ -16,7 +16,7 @@ from ....lsprotocol.lsprotocol import (
 from ....udiff import parse
 from ....uri import path_to_uri
 from ....utils import make_default
-from .command_registry import CommandExecutor, registry
+from .command_registry import REGISTRY, CommandExecutor
 
 SORT_IMPORT_COMMAND = "pyserver.source.organizeImports.sort"
 
@@ -35,7 +35,7 @@ def sort_import_command(file_name: Path) -> Command:
     )
 
 
-@registry.register
+@REGISTRY.register
 class SortImports(CommandExecutor):
     command = SORT_IMPORT_COMMAND
 

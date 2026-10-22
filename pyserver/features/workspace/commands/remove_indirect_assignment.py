@@ -17,7 +17,7 @@ from ....lsprotocol.lsprotocol import (
 )
 from ....uri import path_to_uri
 from ....utils import make_default
-from .command_registry import CommandExecutor, registry
+from .command_registry import REGISTRY, CommandExecutor
 
 REMOVE_INDIRECT_COMMAND = "pyserver.source.removeIndirectAssignment"
 
@@ -39,7 +39,7 @@ def remove_indirect_assignment_command(file_name: Path, text_range: Range, type_
     )
 
 
-@registry.register
+@REGISTRY.register
 class RemoveIndirectAssignment(CommandExecutor):
     command = REMOVE_INDIRECT_COMMAND
 
