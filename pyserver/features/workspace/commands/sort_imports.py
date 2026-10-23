@@ -1,11 +1,14 @@
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Iterator, List
 
 from isort.api import sort_code_string
 
 from ....lsprotocol.lsprotocol import (
     ApplyWorkspaceEditParams,
+    CodeActionKind,
     Command,
+    Diagnostic,
     Position,
     Range,
     TextDocumentEdit,
@@ -13,9 +16,11 @@ from ....lsprotocol.lsprotocol import (
     TextEdit,
     WorkspaceEdit,
 )
+from ....session import Document
 from ....udiff import parse
 from ....uri import path_to_uri
 from ....utils import make_default
+from ...text_document.code_action_registry import REGISTRY as CODE_ACTION_REGISTRY
 from .command_registry import REGISTRY, CommandExecutor
 
 SORT_IMPORT_COMMAND = "pyserver.source.organizeImports.sort"
@@ -33,6 +38,15 @@ def sort_import_command(file_name: Path) -> Command:
         SORT_IMPORT_COMMAND,
         [SortImportsArguments(file_name)],
     )
+
+
+@CODE_ACTION_REGISTRY.register(CodeActionKind.SourceOrganizeImports)
+def sort_source_imports(
+    document: Document, text_range: Range, diagnostics: List[Diagnostic]
+) -> Iterator[Command]:
+
+    file_name = document.file_name
+    yield sort_import_command(file_name)
 
 
 @REGISTRY.register

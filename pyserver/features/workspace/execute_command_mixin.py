@@ -1,4 +1,5 @@
 from importlib import import_module
+from pathlib import Path
 from typing import Union
 
 from ...base_server import BaseServer
@@ -7,8 +8,12 @@ from . import commands
 from .commands.command_registry import REGISTRY
 
 # Load commands
-for name in [n for n in dir(commands) if n[0] != "_"]:
-    import_module(commands.__name__ + f".{name}")
+commands_path = Path(commands.__path__[0])
+for path in commands_path.glob("*.py"):
+    modname = path.stem
+    if modname[0] == "_":
+        continue
+    import_module(commands.__name__ + f".{modname}")
 
 
 class WorkspaceExecuteCommandMixin(BaseServer):

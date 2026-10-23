@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Iterator, List
 
 import parso
 from parso.python.tree import Module
@@ -7,7 +8,9 @@ from parso.tree import Leaf
 
 from ....lsprotocol.lsprotocol import (
     ApplyWorkspaceEditParams,
+    CodeActionKind,
     Command,
+    Diagnostic,
     Position,
     Range,
     TextDocumentEdit,
@@ -15,8 +18,10 @@ from ....lsprotocol.lsprotocol import (
     TextEdit,
     WorkspaceEdit,
 )
+from ....session import Document
 from ....uri import path_to_uri
 from ....utils import make_default
+from ...text_document.code_action_registry import REGISTRY as CODE_ACTION_REGISTRY
 from .command_registry import REGISTRY, CommandExecutor
 
 REMOVE_VARIABLE_COMMAND = "pyserver.source.removeVariable"
@@ -35,6 +40,18 @@ def new_command(file_name: Path, text_range: Range, name: str) -> Command:
         "",
         REMOVE_VARIABLE_COMMAND,
         [RemoveVariableArguments(file_name, text_range, name)],
+    )
+
+
+@CODE_ACTION_REGISTRY.register(CodeActionKind.QuickFix)
+def remove_unused_variable(
+    document: Document, text_range: Range, diagnostics: List[Diagnostic]
+) -> Iterator[Command]:
+
+    file_name = document.file_name
+    unused_variable = [d for d in diagnostics if d.code in {"F841", "F842"}]
+    yield from (
+        new_command(file_name, d["range"], d.data["names"]) for d in unused_variable
     )
 
 

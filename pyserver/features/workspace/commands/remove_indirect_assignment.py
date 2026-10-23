@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Iterator, List
 
 import parso
 from parso.python.tree import Module
@@ -7,7 +8,9 @@ from parso.tree import Leaf
 
 from ....lsprotocol.lsprotocol import (
     ApplyWorkspaceEditParams,
+    CodeActionKind,
     Command,
+    Diagnostic,
     Position,
     Range,
     TextDocumentEdit,
@@ -15,8 +18,10 @@ from ....lsprotocol.lsprotocol import (
     TextEdit,
     WorkspaceEdit,
 )
+from ....session import Document
 from ....uri import path_to_uri
 from ....utils import make_default
+from ...text_document.code_action_registry import REGISTRY as CODE_ACTION_REGISTRY
 from .command_registry import REGISTRY, CommandExecutor
 
 REMOVE_INDIRECT_COMMAND = "pyserver.source.removeIndirectAssignment"
@@ -30,12 +35,29 @@ class RemoveIndirectAssignmentArguments:
     name: str
 
 
-def remove_indirect_assignment_command(file_name: Path, text_range: Range, type_: str, name: str) -> Command:
+def remove_indirect_assignment_command(
+    file_name: Path, text_range: Range, type_: str, name: str
+) -> Command:
     return Command(
         f"Remove '{type_} {name}'",
         "",
         REMOVE_INDIRECT_COMMAND,
         [RemoveIndirectAssignmentArguments(file_name, text_range, type_, name)],
+    )
+
+
+@CODE_ACTION_REGISTRY.register(CodeActionKind.QuickFix)
+def remove_unused_indirect_assignment(
+    document: Document, text_range: Range, diagnostics: List[Diagnostic]
+) -> Iterator[Command]:
+
+    file_name = document.file_name
+    unused_assignment = [d for d in diagnostics if d.code == "F824"]
+    yield from (
+        remove_indirect_assignment_command(
+            file_name, d["range"], d.data["type"], d.data["name"]
+        )
+        for d in unused_assignment
     )
 
 

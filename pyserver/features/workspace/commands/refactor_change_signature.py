@@ -1,7 +1,9 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, List, Optional
+from typing import Any, Iterator, List, Optional
 
+from parso import parse as ast_parse
+from parso.python.tree import Function
 from rope.refactor.change_signature import (
     ArgumentAdder,
     ArgumentNormalizer,
@@ -10,9 +12,18 @@ from rope.refactor.change_signature import (
     ChangeSignature,
 )
 
-from ....lsprotocol.lsprotocol import ApplyWorkspaceEditParams, Command, Position
+from ....lsprotocol.lsprotocol import (
+    ApplyWorkspaceEditParams,
+    CodeActionKind,
+    Command,
+    Diagnostic,
+    Position,
+    Range,
+)
+from ....session import Document
 from ....utils import make_default
 from ...rope_helper import calculate_offset, changeset_to_rpc, get_project, get_resource
+from ...text_document.code_action_registry import REGISTRY as CODE_ACTION_REGISTRY
 from .command_registry import REGISTRY, CommandExecutor
 
 CHANGE_SIGNATURE = "pyserver.refactor.changeSignature"
@@ -78,6 +89,36 @@ def reorder_arguments_command(
 ) -> Command:
     args = make_default(ReorderArguments, file_name, pos, arguments=arguments)
     return Command("Reorder arguments...", "", REORDER_ARGUMENT_COMMAND, [args])
+
+
+@CODE_ACTION_REGISTRY.register(CodeActionKind.Refactor)
+def do_change_signature(
+    document: Document, text_range: Range, diagnostics: List[Diagnostic]
+) -> Iterator[Command]:
+
+    file_name = document.file_name
+    pos = text_range.start
+
+    tree = ast_parse(document.text)
+    leaf = tree.get_leaf_for_position((pos.line + 1, pos.character))
+    if not leaf:
+        return []
+
+    parent = leaf.parent
+    if parent.type != "funcdef":
+        return []
+
+    func: Function = parent
+    row, col = func.name.start_pos
+    func_pos = Position(row - 1, col)
+    arguments = [p.name.value for p in func.get_params()]
+
+    yield from (
+        normalize_arguments_command(file_name, func_pos),
+        add_argument_command(file_name, func_pos, arguments),
+        remove_argument_command(file_name, func_pos, arguments),
+        reorder_arguments_command(file_name, func_pos, arguments),
+    )
 
 
 @REGISTRY.register

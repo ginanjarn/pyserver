@@ -1,11 +1,21 @@
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Iterator, List
 
 from rope.refactor.inline import create_inline
 
-from ....lsprotocol.lsprotocol import ApplyWorkspaceEditParams, Command, Position
+from ....lsprotocol.lsprotocol import (
+    ApplyWorkspaceEditParams,
+    CodeActionKind,
+    Command,
+    Diagnostic,
+    Position,
+    Range,
+)
+from ....session import Document
 from ....utils import make_default
 from ...rope_helper import calculate_offset, changeset_to_rpc, get_project, get_resource
+from ...text_document.code_action_registry import REGISTRY as CODE_ACTION_REGISTRY
 from .command_registry import REGISTRY, CommandExecutor
 
 INLINE_COMMAND = "pyserver.refactor.inline"
@@ -24,6 +34,15 @@ def inline_command(file_name: Path, pos: Position) -> Command:
         INLINE_COMMAND,
         [InlineArguments(file_name, pos)],
     )
+
+
+@CODE_ACTION_REGISTRY.register(CodeActionKind.RefactorInline)
+def do_inline(
+    document: Document, text_range: Range, diagnostics: List[Diagnostic]
+) -> Iterator[Command]:
+
+    file_name = document.file_name
+    yield inline_command(file_name, text_range.start)
 
 
 @REGISTRY.register

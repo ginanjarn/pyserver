@@ -1,11 +1,20 @@
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Iterator, List
 
 from rope.refactor.extract import ExtractMethod, ExtractVariable
 
-from ....lsprotocol.lsprotocol import ApplyWorkspaceEditParams, Command, Range
+from ....lsprotocol.lsprotocol import (
+    ApplyWorkspaceEditParams,
+    CodeActionKind,
+    Command,
+    Diagnostic,
+    Range,
+)
+from ....session import Document
 from ....utils import make_default
 from ...rope_helper import calculate_offset, changeset_to_rpc, get_project, get_resource
+from ...text_document.code_action_registry import REGISTRY as CODE_ACTION_REGISTRY
 from .command_registry import REGISTRY, CommandExecutor
 
 EXTRACT = "pyserver.refactor.extract"
@@ -49,6 +58,18 @@ def extract_method_command(
         "",
         EXTRACT_METHOD_COMMAND,
         [ExtractMethodArguments(file_name, text_range, extract_name)],
+    )
+
+
+@CODE_ACTION_REGISTRY.register(CodeActionKind.RefactorExtract)
+def do_extract(
+    document: Document, text_range: Range, diagnostics: List[Diagnostic]
+) -> Iterator[Command]:
+
+    file_name = document.file_name
+    yield from (
+        extract_variable_command(file_name, text_range),
+        extract_method_command(file_name, text_range),
     )
 
 

@@ -1,13 +1,24 @@
 from dataclasses import dataclass
 from pathlib import Path
 from re import compile
+from typing import Iterator, List
 
+from parso import parse as ast_parse
 from rope.base.change import ChangeSet
 from rope.refactor.move import MoveGlobal, MoveMethod, MoveModule
 
-from ....lsprotocol.lsprotocol import ApplyWorkspaceEditParams, Command, Position
+from ....lsprotocol.lsprotocol import (
+    ApplyWorkspaceEditParams,
+    CodeActionKind,
+    Command,
+    Diagnostic,
+    Position,
+    Range,
+)
+from ....session import Document
 from ....utils import make_default
 from ...rope_helper import calculate_offset, changeset_to_rpc, get_project, get_resource
+from ...text_document.code_action_registry import REGISTRY as CODE_ACTION_REGISTRY
 from .command_registry import REGISTRY, CommandExecutor
 
 REFACTOR_MOVE = "pyserver.refactor.move"
@@ -51,6 +62,30 @@ class MoveGlobalArguments(MoveArguments):
 def move_global_command(file_name: Path, pos: Position) -> Command:
     args = make_default(MoveGlobalArguments, file_name=file_name, pos=pos)
     return Command("Move global...", "", MOVE_GLOBAL_COMMAND, [args])
+
+
+@CODE_ACTION_REGISTRY.register(CodeActionKind.Refactor)
+def do_move(
+    document: Document, text_range: Range, diagnostics: List[Diagnostic]
+) -> Iterator[Command]:
+    file_name = document.file_name
+    pos = text_range.start
+
+    tree = ast_parse(document.text)
+    leaf = tree.get_leaf_for_position((pos.line + 1, pos.character))
+
+    yield move_module_command(file_name)
+
+    if leaf:
+        if node := leaf.search_ancestor("funcdef", "classdef"):
+            if node.parent.type == "file_input":
+                yield move_global_command(file_name, pos)
+
+            parent = node.parent
+            if parent.type == "suite":
+                parent = parent.parent
+            if node.type == "funcdef" and parent.type == "classdef":
+                yield move_method_command(file_name, pos)
 
 
 @REGISTRY.register
