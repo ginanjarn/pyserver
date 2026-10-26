@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterator, List
 
+from parso import parse as ast_parse
 from rope.refactor.inline import create_inline
 
 from ....lsprotocol.lsprotocol import (
@@ -27,9 +28,9 @@ class InlineArguments:
     pos: Position
 
 
-def inline_command(file_name: Path, pos: Position) -> Command:
+def inline_command(file_name: Path, pos: Position, name: str) -> Command:
     return Command(
-        "Inline...",
+        f"Inline {name!r}",
         "",
         INLINE_COMMAND,
         [InlineArguments(file_name, pos)],
@@ -42,7 +43,15 @@ def do_inline(
 ) -> Iterator[Command]:
 
     file_name = document.file_name
-    yield inline_command(file_name, text_range.start)
+    pos = text_range.start
+
+    tree = ast_parse(document.text)
+    leaf = tree.get_leaf_for_position((pos.line + 1, pos.character))
+    if not leaf:
+        return
+
+    if leaf.type == "name":
+        yield inline_command(file_name, pos, leaf.value)
 
 
 @REGISTRY.register
