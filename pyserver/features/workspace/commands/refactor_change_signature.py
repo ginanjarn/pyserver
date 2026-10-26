@@ -1,12 +1,11 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterator, List, Optional
+from typing import Iterator, List, Optional
 
 from parso import parse as ast_parse
-from parso.python.tree import Function
+from parso.python.tree import Function, Param
 from rope.refactor.change_signature import (
     ArgumentAdder,
-    ArgumentNormalizer,
     ArgumentRemover,
     ArgumentReorderer,
     ChangeSignature,
@@ -27,7 +26,6 @@ from ...text_document.code_action_registry import REGISTRY as CODE_ACTION_REGIST
 from .command_registry import REGISTRY, CommandExecutor
 
 CHANGE_SIGNATURE = "pyserver.refactor.changeSignature"
-NORMALIZE_ARGUMENT_COMMAND = f"{CHANGE_SIGNATURE}.normalize"
 ADD_ARGUMENT_COMMAND = f"{CHANGE_SIGNATURE}.add"
 REMOVE_ARGUMENT_COMMAND = f"{CHANGE_SIGNATURE}.remove"
 REORDER_ARGUMENT_COMMAND = f"{CHANGE_SIGNATURE}.reorder"
@@ -40,41 +38,39 @@ class ChangeSignatureArguments:
 
 
 @dataclass
-class NormalizeArgumens(ChangeSignatureArguments):
-    """"""
-
-
-def normalize_arguments_command(file_name: Path, pos: Position) -> Command:
-    args = NormalizeArgumens(file_name, pos)
-    return Command("Normalize arguments", "", NORMALIZE_ARGUMENT_COMMAND, [args])
-
-
-@dataclass
 class RemoveArgument(ChangeSignatureArguments):
-    index: int
+    index: int = -1
     arguments: Optional[List[str]] = None
 
 
 def remove_argument_command(
-    file_name: Path, pos: Position, arguments: Optional[List[str]] = None
+    file_name: Path,
+    pos: Position,
+    index: int,
+    arguments: List[str],
 ) -> Command:
-    args = make_default(RemoveArgument, file_name, pos, arguments=arguments)
-    return Command("Remove argument...", "", REMOVE_ARGUMENT_COMMAND, [args])
+    args = RemoveArgument(file_name, pos, index, arguments)
+    return Command(
+        f"Remove argument {arguments[index]!r}", "", REMOVE_ARGUMENT_COMMAND, [args]
+    )
 
 
 @dataclass
 class AddArgument(ChangeSignatureArguments):
     index: int
     name: str
-    default: Optional[Any] = None
-    value: Optional[Any] = None
+    default: Optional[str] = "None"
+    value: Optional[str] = "None"
     arguments: Optional[List[str]] = None
 
 
 def add_argument_command(
-    file_name: Path, pos: Position, arguments: Optional[List[str]] = None
+    file_name: Path, pos: Position, index: int, arguments: List[str]
 ) -> Command:
-    args = make_default(AddArgument, file_name, pos, arguments=arguments)
+    name = "argument"
+    if name in arguments:
+        name = "argument1"
+    args = AddArgument(file_name, pos, index, name, arguments=arguments)
     return Command("Add argument...", "", ADD_ARGUMENT_COMMAND, [args])
 
 
@@ -84,11 +80,36 @@ class ReorderArguments(ChangeSignatureArguments):
     arguments: Optional[List[str]] = None
 
 
-def reorder_arguments_command(
-    file_name: Path, pos: Position, arguments: Optional[List[str]] = None
-) -> Command:
-    args = make_default(ReorderArguments, file_name, pos, arguments=arguments)
-    return Command("Reorder arguments...", "", REORDER_ARGUMENT_COMMAND, [args])
+def shift_argument_left(
+    file_name: Path, pos: Position, index: int, arguments: List[str]
+):
+    new_order = list(range(len(arguments)))
+    temp = new_order[index]
+    new_order[index] = new_order[index - 1]
+    new_order[index - 1] = temp
+    args = ReorderArguments(file_name, pos, new_order, arguments=arguments)
+    return Command(
+        f"Shift argument {arguments[index]!r} left",
+        "",
+        REORDER_ARGUMENT_COMMAND,
+        [args],
+    )
+
+
+def shift_argument_right(
+    file_name: Path, pos: Position, index: int, arguments: List[str]
+):
+    new_order = list(range(len(arguments)))
+    temp = new_order[index]
+    new_order[index] = new_order[index + 1]
+    new_order[index + 1] = temp
+    args = ReorderArguments(file_name, pos, new_order, arguments=arguments)
+    return Command(
+        f"Shift argument {arguments[index]!r} right",
+        "",
+        REORDER_ARGUMENT_COMMAND,
+        [args],
+    )
 
 
 @CODE_ACTION_REGISTRY.register(CodeActionKind.Refactor)
@@ -102,46 +123,58 @@ def do_change_signature(
     tree = ast_parse(document.text)
     leaf = tree.get_leaf_for_position((pos.line + 1, pos.character))
     if not leaf:
-        return []
+        return
+
+    func: Function = None
+    param: Param = None
+    param_index = -1
 
     parent = leaf.parent
-    if parent.type != "funcdef":
-        return []
+    if parent.type == "funcdef":
+        func = parent
 
-    func: Function = parent
+    if parent.type == "tfpdef":
+        parent = parent.parent
+
+    if parent.type == "param":
+        param = parent
+        param_index = param.position_index
+        func = parent.search_ancestor("funcdef")
+
+    if not func:
+        return
+
     row, col = func.name.start_pos
-    func_pos = Position(row - 1, col)
+    func_name_pos = Position(row - 1, col)
     arguments = [p.name.value for p in func.get_params()]
 
-    yield from (
-        normalize_arguments_command(file_name, func_pos),
-        add_argument_command(file_name, func_pos, arguments),
-        remove_argument_command(file_name, func_pos, arguments),
-        reorder_arguments_command(file_name, func_pos, arguments),
-    )
+    if param_index > -1:
+        yield remove_argument_command(file_name, func_name_pos, param_index, arguments)
 
+    if len(arguments) > 1:
+        shift_args = (file_name, func_name_pos, param_index, arguments)
+        if param_index == 0:
+            yield shift_argument_right(*shift_args)
+        elif param_index == len(arguments) - 1:
+            yield shift_argument_left(*shift_args)
+        else:
+            yield shift_argument_left(*shift_args)
+            yield shift_argument_right(*shift_args)
 
-@REGISTRY.register
-class NormalizeArguments(CommandExecutor):
-    command = NORMALIZE_ARGUMENT_COMMAND
+    if arguments:
+        if param_index == -1:
+            if len(arguments) > 1:
+                insert_index = len(arguments) - 1
+            elif arguments[0] == "self":
+                insert_index = 1
+            else:
+                insert_index = 0
+        else:
+            insert_index = param_index + 1
+    else:
+        insert_index = 0
 
-    def execute(self):
-        argument = self.params.arguments[0]
-
-        root_path = self.server.session.root_path
-        file_path = Path(argument.file_name)
-
-        project = get_project(root_path, self.server.session)
-        resource = get_resource(project, file_path)
-        offset = calculate_offset(resource.read(), argument.pos)
-
-        normalized_change = ChangeSignature(project, resource, offset).get_changes(
-            [ArgumentNormalizer()]
-        )
-        edit = changeset_to_rpc(normalized_change)
-
-        params = make_default(ApplyWorkspaceEditParams, edit=edit)
-        self.server.apply_workspace_edit_request(params)
+    yield add_argument_command(file_name, func_name_pos, insert_index, arguments)
 
 
 @REGISTRY.register
@@ -158,14 +191,14 @@ class AddFunctionArgument(CommandExecutor):
         resource = get_resource(project, file_path)
         offset = calculate_offset(resource.read(), argument.pos)
 
+        index = max(argument.index, 0)
+        if not argument.name:
+            return
+
         changed_signature_change = ChangeSignature(
             project, resource, offset
         ).get_changes(
-            [
-                ArgumentAdder(
-                    argument.index, argument.name, argument.default, argument.value
-                )
-            ]
+            [ArgumentAdder(index, argument.name, argument.default, argument.value)]
         )
         edit = changeset_to_rpc(changed_signature_change)
 
@@ -186,6 +219,9 @@ class RemoveFunctionArgument(CommandExecutor):
         project = get_project(root_path, self.server.session)
         resource = get_resource(project, file_path)
         offset = calculate_offset(resource.read(), argument.pos)
+
+        if argument.index < 0:
+            return
 
         changed_signature_change = ChangeSignature(
             project, resource, offset
@@ -209,6 +245,9 @@ class ReorderFunctionArguments(CommandExecutor):
         project = get_project(root_path, self.server.session)
         resource = get_resource(project, file_path)
         offset = calculate_offset(resource.read(), argument.pos)
+
+        if set(argument.new_order) != set(range(len(argument.arguments))):
+            return
 
         changed_signature_change = ChangeSignature(
             project, resource, offset
