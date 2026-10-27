@@ -5,13 +5,14 @@ from pathlib import Path
 from textwrap import indent
 from typing import Any, Dict, List, Union
 
-from jedi import Project, Script
+from jedi import Script
 from jedi.api.classes import Name, Signature
 from parso.tree import Leaf
 
 from ...base_server import BaseServer
 from ...lsprotocol.server import Hover, HoverParams
 from ...uri import uri_to_path
+from ..jedi_helper import get_project
 
 
 @dataclass
@@ -33,7 +34,7 @@ class HoverProvider:
         self.script = Script(
             self.params.text,
             path=self.params.file_path,
-            project=Project(self.params.workspace_path),
+            project=get_project(self.params.workspace_path),
         )
         self.leaf_range = {}
 

@@ -2,11 +2,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Optional, Union
 
-from jedi import Project, Script
+from jedi import Script
 
 from ...base_server import BaseServer
 from ...lsprotocol.server import PrepareRenameParams, PrepareRenameResult
 from ...uri import uri_to_path
+from ..jedi_helper import get_project
 
 
 @dataclass
@@ -37,7 +38,7 @@ class PrepareRenameProvider:
         self.script = Script(
             self.params.text,
             path=self.params.file_path,
-            project=Project(self.params.workspace_path),
+            project=get_project(self.params.workspace_path),
         )
 
     def execute(self) -> Optional[Identifier]:

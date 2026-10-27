@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterator, List
 
+from parso import parse as ast_parse
 from rope.refactor.extract import ExtractMethod, ExtractVariable
 
 from ....lsprotocol.lsprotocol import (
@@ -67,6 +68,13 @@ def do_extract(
 ) -> Iterator[Command]:
 
     file_name = document.file_name
+    start_pos = text_range.start
+
+    tree = ast_parse(document.text)
+    leaf = tree.get_leaf_for_position((start_pos.line + 1, start_pos.character))
+    if not leaf:
+        return
+
     yield from (
         extract_variable_command(file_name, text_range),
         extract_method_command(file_name, text_range),
