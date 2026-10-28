@@ -1,11 +1,16 @@
 """"""
 
 import logging
-from queue import Queue
+from queue import Queue, Empty
 from threading import Event, Thread
 from typing import Any, Callable, Optional
 
-from .errors import ServerCancelled, ServerNotInitialized, transform_error
+from .errors import (
+    ServerCancelled,
+    ContentModified,
+    ServerNotInitialized,
+    transform_error,
+)
 from .lsprotocol.server import CancelParams, Server
 from .message import dumps_rpc2, loads_rpc2
 from .session import Session
@@ -122,6 +127,17 @@ class CancelableClientRequestManager:
     def cancel(self, message_id: int):
         self.canceled_tasks.add(message_id)
 
+    def return_content_modified_error(self):
+        while True:
+            try:
+                item = self.task_queue.get_nowait()
+            except Empty:
+                return
+
+            context, _, _ = item
+            error = transform_error(ContentModified())
+            self.respond(context, error=error)
+
     def loop_until_done(self):
         def exec_task():
             while True:
@@ -177,6 +193,9 @@ class ClientHandler(MessageExchangeBase):
         if method not in {"exit", "initialized"}:
             if not self.session.is_initialized:
                 raise ServerNotInitialized("Server not initialized")
+
+        if method in {"textDocument/didChange", "textDocument/didOpen"}:
+            self.client_request_manager.return_content_modified_error()
 
         self._handle(context, method, params)
 
