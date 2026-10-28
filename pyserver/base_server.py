@@ -5,7 +5,7 @@ from queue import Queue
 from threading import Event, Thread
 from typing import Any, Callable, Optional
 
-from .errors import ServerNotInitialized, transform_error
+from .errors import ServerCancelled, ServerNotInitialized, transform_error
 from .lsprotocol.server import CancelParams, Server
 from .message import dumps_rpc2, loads_rpc2
 from .session import Session
@@ -129,13 +129,15 @@ class CancelableClientRequestManager:
                 # Ignore canceled request
                 if context["id"] in self.canceled_tasks:
                     self.canceled_tasks.remove(context["id"])
+                    error = transform_error(ServerCancelled(context["id"]))
+                    self.respond(context, error=error)
                     continue
 
                 try:
                     result = self.handler(context, method, params)
                     self.respond(context, result=result)
                 except Exception as err:
-                    error = {"code": 1, "message": transform_error(err)}
+                    error = transform_error(err)
                     self.respond(context, error=error)
                     LOGGER.exception("Error handle request %s", err, exc_info=True)
 
