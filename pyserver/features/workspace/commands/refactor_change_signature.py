@@ -161,19 +161,7 @@ def do_change_signature(
             yield shift_argument_left(*shift_args)
             yield shift_argument_right(*shift_args)
 
-    if arguments:
-        if param_index == -1:
-            if len(arguments) > 1:
-                insert_index = len(arguments) - 1
-            elif arguments[0] == "self":
-                insert_index = 1
-            else:
-                insert_index = 0
-        else:
-            insert_index = param_index + 1
-    else:
-        insert_index = 0
-
+    insert_index = len(arguments)
     yield add_argument_command(file_name, func_name_pos, insert_index, arguments)
 
 
