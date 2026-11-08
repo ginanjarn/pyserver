@@ -9,6 +9,7 @@ from jedi.api.classes import Completion
 from parso.tree import Leaf
 
 from ...base_server import BaseServer
+from ...lsprotocol.lsprotocol import CompletionItemKind
 from ...lsprotocol.server import CompletionItem, CompletionList, CompletionParams
 from ...uri import uri_to_path
 from ..jedi_helper import get_project
@@ -38,25 +39,14 @@ LIBRARY_PATH = tuple(sys.path[1:])
 
 
 class ResultItem:
-    __slots__ = ["text", "signature_params", "signature_returns", "kind"]
+    __slots__ = ("text", "signature", "kind", "_has_params", "_is_override")
 
-    def __init__(
-        self,
-        text: str,
-        signature_params: str,
-        signature_returns: str,
-        kind: str,
-    ):
+    def __init__(self, text: str, signature: str, kind: str):
         self.text = text
-        self.signature_params = signature_params
-        self.signature_returns = signature_returns
+        self.signature = signature
         self.kind = kind
-
-    def signature(self) -> str:
-        if self.kind not in CALLABLE_TYPES:
-            return ""
-        returns = f" -> {self.signature_returns}" if self.signature_returns else ""
-        return f"{self.text}({self.signature_params}){returns}"
+        self._has_params = signature.find("()") == -1
+        self._is_override = self.signature.find("(self") > -1
 
     def insert_text(
         self, append_bracket: bool = False, maybe_override: bool = False
@@ -65,11 +55,11 @@ class ResultItem:
             return self.text
         if not append_bracket:
             return self.text
-        if maybe_override and self.signature_params[:4] == "self":
-            return f"{self.signature()}:"
-        if not self.signature_params:
-            return f"{self.text}()"
-        return f"{self.text}(${{1}})"
+        if maybe_override and self._is_override:
+            return f"{self.signature}:"
+        if self._has_params:
+            return f"{self.text}(${{1}})"
+        return f"{self.text}()"
 
 
 class CompletionProvider:
@@ -186,17 +176,17 @@ class CompletionProvider:
         }
 
     kind_map = defaultdict(
-        lambda: 1,  # default 'text'
+        lambda: CompletionItemKind.Text.value,  # default 'text'
         {
-            "module": 9,
-            "class": 7,
-            "instance": 5,
-            "function": 3,
-            "param": 5,
-            "path": 17,
-            "keyword": 14,
-            "property": 10,
-            "statement": 6,
+            "module": CompletionItemKind.Module.value,
+            "class": CompletionItemKind.Class.value,
+            "instance": CompletionItemKind.Variable.value,
+            "function": CompletionItemKind.Function.value,
+            "param": CompletionItemKind.TypeParameter.value,
+            "path": CompletionItemKind.File.value,
+            "keyword": CompletionItemKind.Keyword.value,
+            "property": CompletionItemKind.Property.value,
+            "statement": CompletionItemKind.Variable.value,
         },
     )
 
@@ -205,44 +195,31 @@ class CompletionProvider:
     def get_completion_item(self, completion: Completion) -> ResultItem:
         text = completion.name
         kind = completion.type
-        params = ""
-        annotation = ""
+        signature = ""
 
         # only get signatures for class and function
         if kind in CALLABLE_TYPES:
             try:
                 signatures = completion.get_signatures()
-                visible_signature = signatures[0]
-                signature_params = [p.to_string() for p in visible_signature.params]
+                signature = signatures[0].to_string()
             except Exception:
                 pass
 
-            else:
-                params = ", ".join(signature_params)
-                try:
-                    annotation_string = visible_signature._signature.annotation_string
-                    # normalize to one line
-                    annotation = " ".join(annotation_string.split())
-                except Exception:
-                    annotation = ""
-
-        return ResultItem(text, params, annotation, kind)
+        return ResultItem(text, signature, kind)
 
     def _build_item(self, completion: Completion) -> dict:
         name = completion.name
         module_path = str(completion.module_path)
+        cache_key = (module_path, name)
 
-        if module_path.startswith(LIBRARY_PATH):
+        if _item := self.cached_items.get(cache_key):
+            item = _item
+        elif module_path.startswith(LIBRARY_PATH):
             # store library item into cache
-            try:
-                # load
-                item = self.cached_items[(module_path, name)]
-
-            except (KeyError, AttributeError):
-                item = self.get_completion_item(completion)
-                # store
-                if item.kind in CALLABLE_TYPES:
-                    self.cached_items[(module_path, name)] = item
+            item = self.get_completion_item(completion)
+            # store
+            if item.kind in CALLABLE_TYPES:
+                self.cached_items[cache_key] = item
         else:
             item = self.get_completion_item(completion)
 
@@ -254,7 +231,7 @@ class CompletionProvider:
             "preselect": False,
             "sortText": item.text,
             "filterText": item.text,
-            "detail": item.signature(),
+            "detail": item.signature,
             "insertTextFormat": 2,  # insert format = snippet
             "textEdit": {
                 "range": self.text_edit_range,
