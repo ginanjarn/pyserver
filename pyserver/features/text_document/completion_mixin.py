@@ -201,7 +201,7 @@ class CompletionProvider:
         if kind in CALLABLE_TYPES:
             try:
                 signatures = completion.get_signatures()
-                signature = signatures[0].to_string()
+                signature = signatures[0].to_string().replace("\r", "")
             except Exception:
                 pass
 

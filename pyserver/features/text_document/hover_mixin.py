@@ -2,11 +2,10 @@ from dataclasses import dataclass
 from html import escape
 from io import StringIO
 from pathlib import Path
-from textwrap import indent
 from typing import Any, Dict, List, Union
 
 from jedi import Script
-from jedi.api.classes import Name, Signature
+from jedi.api.classes import Name
 from parso.tree import Leaf
 
 from ...base_server import BaseServer
@@ -58,21 +57,6 @@ class HoverProvider:
             "end": {"line": end[0] - 1, "character": end[1]},
         }
 
-    @staticmethod
-    def signature_to_string(signature: Signature) -> str:
-        signature_string = signature.to_string()
-        if len(signature_string) < 80:
-            return signature_string
-
-        # Flatten long signature
-        name = signature.name
-        params = ",\n".join([p.to_string() for p in signature.params])
-        annotation = ""
-        if return_type := getattr(signature._signature, "annotation_string"):
-            annotation = f" -> {return_type}"
-
-        return f"{name}(\n{indent(params, prefix='  ')}\n){annotation}"
-
     def build_content(self, name: Name) -> str:
         buffer = StringIO()
         buffer.write(f"### {name.type} `{name.name}`\n\n")
@@ -83,7 +67,7 @@ class HoverProvider:
         if name.type in {"class", "function"}:
             try:
                 signatures = name.get_signatures()
-                signatures = [self.signature_to_string(s) for s in signatures]
+                signatures = [s.to_string().replace("\r", "") for s in signatures]
             except Exception:
                 signatures = []
 

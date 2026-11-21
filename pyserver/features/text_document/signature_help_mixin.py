@@ -1,7 +1,6 @@
 from dataclasses import dataclass
 from html import escape
 from pathlib import Path
-from textwrap import indent
 from typing import Any, Dict, List, Union
 
 from jedi import Script
@@ -39,24 +38,9 @@ class SignatureHelpProvider:
         row, col = self.params.jedi_rowcol()
         return self.script.get_signatures(row, col)
 
-    @staticmethod
-    def signature_to_string(signature: Signature) -> str:
-        signature_string = signature.to_string()
-        if len(signature_string) < 80:
-            return signature_string
-
-        # Flatten long signature
-        name = signature.name
-        params = ",\n".join([p.to_string() for p in signature.params])
-        annotation = ""
-        if return_type := getattr(signature._signature, "annotation_string"):
-            annotation = f" -> {return_type}"
-
-        return f"{name}(\n{indent(params, prefix='  ')}\n){annotation}"
-
     def build_item(self, signatures: List[Signature]) -> List[dict]:
         # We has difficulties to get which active signature on aoverloaded function.
-        label = "\n".join([self.signature_to_string(s) for s in signatures])
+        label = "\n".join([s.to_string().replace("\r", "") for s in signatures])
         documentation = ""
         if docstring := signatures[0].docstring(raw=True):
             documentation = f"<pre>{escape(docstring, quote=False)}</pre>\n\n"
