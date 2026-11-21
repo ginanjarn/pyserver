@@ -24,12 +24,6 @@ def main():
         usage="python -m pyserver [options]",
         description="Python Language Server implementation",
     )
-    parser.add_argument(
-        "-i",
-        "--stdin",
-        action="store_true",
-        help="communicate through standard input",
-    )
 
     parser.add_argument("-v", "--version", action="store_true", help="print version")
     parser.add_argument("--verbose", action="store_true", help="verbose logging")
@@ -40,19 +34,13 @@ def main():
         printerr("version", __version__)
         sys.exit(0)
 
-    if arguments.stdin:
-        transport_ = StandardIO()
-    else:
-        printerr("Currently only standard input implementation available.")
-        parser.print_help()
-        sys.exit(1)
-
     log_level = logging.ERROR
     if arguments.verbose:
         log_level = logging.DEBUG
     setup_logger(log_level)
 
     try:
+        transport_ = StandardIO()
         server = Server(transport_)
         server.listen()
     except Exception:
