@@ -1,12 +1,12 @@
 from typing import List, Union
 
-from ...base_server import BaseServer
 from ...lsprotocol.server import CodeAction, CodeActionParams, Command
 from ...uri import uri_to_path
+from ..base_feature import BaseFeature
 from .code_action_registry import REGISTRY as CODE_ACTION_REGISTRY
 
 
-class DocumentCodeActionMixin(BaseServer):
+class DocumentCodeActionMixin(BaseFeature):
 
     def handle_code_action_request(
         self, context: dict, params: CodeActionParams

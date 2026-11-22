@@ -95,8 +95,8 @@ class RefactorMoveModule(CommandExecutor):
     def execute(self):
         argument = self.params.arguments[0]
 
-        root_path = self.server.session.root_path
-        project = get_project(root_path, self.server.session)
+        root_path = self.rpc.session.root_path
+        project = get_project(root_path, self.rpc.session)
 
         resource = get_resource(project, argument.file_name)
         mover = MoveModule(project, resource)
@@ -104,7 +104,7 @@ class RefactorMoveModule(CommandExecutor):
         edit = changeset_to_rpc(mover.get_changes(dest=dest))
 
         params = make_default(ApplyWorkspaceEditParams, edit=edit)
-        self.server.apply_workspace_edit_request(params)
+        self.rpc.apply_workspace_edit_request(params)
 
 
 @REGISTRY.register
@@ -114,8 +114,8 @@ class RefactorMoveMethod(CommandExecutor):
     def execute(self) -> ChangeSet:
         argument = self.params.arguments[0]
 
-        root_path = self.server.session.root_path
-        project = get_project(root_path, self.server.session)
+        root_path = self.rpc.session.root_path
+        project = get_project(root_path, self.rpc.session)
 
         resource = get_resource(project, argument.file_name)
         offset = calculate_offset(resource.read(), argument.pos)
@@ -124,7 +124,7 @@ class RefactorMoveMethod(CommandExecutor):
         edit = changeset_to_rpc(mover.get_changes(dest_attr=dest))
 
         params = make_default(ApplyWorkspaceEditParams, edit=edit)
-        self.server.apply_workspace_edit_request(params)
+        self.rpc.apply_workspace_edit_request(params)
 
 
 @REGISTRY.register
@@ -136,8 +136,8 @@ class RefactorMoveGlobal(CommandExecutor):
     def execute(self) -> ChangeSet:
         argument = self.params.arguments[0]
 
-        root_path = self.server.session.root_path
-        project = get_project(root_path, self.server.session)
+        root_path = self.rpc.session.root_path
+        project = get_project(root_path, self.rpc.session)
 
         resource = get_resource(project, argument.file_name)
         offset = calculate_offset(resource.read(), argument.pos)
@@ -149,4 +149,4 @@ class RefactorMoveGlobal(CommandExecutor):
         edit = changeset_to_rpc(mover.get_changes(dest=dest))
 
         params = make_default(ApplyWorkspaceEditParams, edit=edit)
-        self.server.apply_workspace_edit_request(params)
+        self.rpc.apply_workspace_edit_request(params)

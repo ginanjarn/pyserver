@@ -4,11 +4,11 @@ from typing import Union
 
 from rope.refactor.rename import Rename
 
-from ...base_server import BaseServer
 from ...lsprotocol.lsprotocol import Position
 from ...lsprotocol.server import RenameParams, WorkspaceEdit
 from ...session import Session
 from ...uri import uri_to_path
+from ..base_feature import BaseFeature
 from ..rope_helper import calculate_offset, changeset_to_rpc, get_project, get_resource
 
 
@@ -36,7 +36,7 @@ class RenameProvider:
         return changeset_to_rpc(self.execute())
 
 
-class DocumentRenameMixin(BaseServer):
+class DocumentRenameMixin(BaseFeature):
 
     def handle_rename_request(
         self, context: dict, params: RenameParams

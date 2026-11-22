@@ -8,9 +8,9 @@ from jedi import Script
 from jedi.api.classes import Name
 from parso.tree import Leaf
 
-from ...base_server import BaseServer
 from ...lsprotocol.server import Hover, HoverParams
 from ...uri import uri_to_path
+from ..base_feature import BaseFeature
 from ..jedi_helper import get_project
 
 
@@ -102,7 +102,7 @@ class HoverProvider:
         return result
 
 
-class DocumentHoverMixin(BaseServer):
+class DocumentHoverMixin(BaseFeature):
     def handle_hover_request(
         self, context: dict, params: HoverParams
     ) -> Union[Hover, None]:

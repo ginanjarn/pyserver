@@ -61,7 +61,7 @@ class RemoveVariable(CommandExecutor):
 
     def execute(self):
         argument = self.params.arguments[0]
-        document = self.server.session.get_document(Path(argument.file_name))
+        document = self.rpc.session.get_document(Path(argument.file_name))
         name = argument.target
 
         tree: Module = parso.parse(document.text)
@@ -98,4 +98,4 @@ class RemoveVariable(CommandExecutor):
 
         edit = make_default(WorkspaceEdit, documentChanges=document_changes)
         params = make_default(ApplyWorkspaceEditParams, edit=edit)
-        self.server.apply_workspace_edit_request(params)
+        self.rpc.apply_workspace_edit_request(params)

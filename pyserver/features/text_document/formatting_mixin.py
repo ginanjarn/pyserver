@@ -4,9 +4,9 @@ from typing import Any, Dict, List, Union
 
 import black
 
-from ...base_server import BaseServer
 from ...lsprotocol.server import DocumentFormattingParams, TextEdit
 from ...uri import uri_to_path
+from ..base_feature import BaseFeature
 from . import diffutils
 
 
@@ -36,7 +36,7 @@ class FormattingProvider:
         return diffutils.get_text_changes(self.params.text, formatted_str)
 
 
-class DocumentFormattingMixin(BaseServer):
+class DocumentFormattingMixin(BaseFeature):
     def handle_document_formatting_request(
         self, context: dict, params: DocumentFormattingParams
     ) -> Union[List[TextEdit], None]:

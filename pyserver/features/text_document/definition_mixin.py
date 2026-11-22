@@ -5,9 +5,9 @@ from typing import Any, Dict, List, Union
 from jedi import Script
 from jedi.api.classes import Name
 
-from ...base_server import BaseServer
 from ...lsprotocol.server import Definition, DefinitionLink, DefinitionParams
 from ...uri import path_to_uri, uri_to_path
+from ..base_feature import BaseFeature
 from ..jedi_helper import get_project
 
 
@@ -82,7 +82,7 @@ class DefinitionProvider:
         return result
 
 
-class DocumentDefinitionMixin(BaseServer):
+class DocumentDefinitionMixin(BaseFeature):
 
     def handle_definition_request(
         self, context: dict, params: DefinitionParams

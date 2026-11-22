@@ -172,10 +172,10 @@ class AddFunctionArgument(CommandExecutor):
     def execute(self):
         argument: AddArgument = self.params.arguments[0]
 
-        root_path = self.server.session.root_path
+        root_path = self.rpc.session.root_path
         file_path = Path(argument.file_name)
 
-        project = get_project(root_path, self.server.session)
+        project = get_project(root_path, self.rpc.session)
         resource = get_resource(project, file_path)
         offset = calculate_offset(resource.read(), argument.pos)
 
@@ -191,7 +191,7 @@ class AddFunctionArgument(CommandExecutor):
         edit = changeset_to_rpc(changed_signature_change)
 
         params = make_default(ApplyWorkspaceEditParams, edit=edit)
-        self.server.apply_workspace_edit_request(params)
+        self.rpc.apply_workspace_edit_request(params)
 
 
 @REGISTRY.register
@@ -201,10 +201,10 @@ class RemoveFunctionArgument(CommandExecutor):
     def execute(self):
         argument: RemoveArgument = self.params.arguments[0]
 
-        root_path = self.server.session.root_path
+        root_path = self.rpc.session.root_path
         file_path = Path(argument.file_name)
 
-        project = get_project(root_path, self.server.session)
+        project = get_project(root_path, self.rpc.session)
         resource = get_resource(project, file_path)
         offset = calculate_offset(resource.read(), argument.pos)
 
@@ -217,7 +217,7 @@ class RemoveFunctionArgument(CommandExecutor):
         edit = changeset_to_rpc(changed_signature_change)
 
         params = make_default(ApplyWorkspaceEditParams, edit=edit)
-        self.server.apply_workspace_edit_request(params)
+        self.rpc.apply_workspace_edit_request(params)
 
 
 @REGISTRY.register
@@ -227,10 +227,10 @@ class ReorderFunctionArguments(CommandExecutor):
     def execute(self):
         argument: ReorderArguments = self.params.arguments[0]
 
-        root_path = self.server.session.root_path
+        root_path = self.rpc.session.root_path
         file_path = Path(argument.file_name)
 
-        project = get_project(root_path, self.server.session)
+        project = get_project(root_path, self.rpc.session)
         resource = get_resource(project, file_path)
         offset = calculate_offset(resource.read(), argument.pos)
 
@@ -243,4 +243,4 @@ class ReorderFunctionArguments(CommandExecutor):
         edit = changeset_to_rpc(changed_signature_change)
 
         params = make_default(ApplyWorkspaceEditParams, edit=edit)
-        self.server.apply_workspace_edit_request(params)
+        self.rpc.apply_workspace_edit_request(params)

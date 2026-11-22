@@ -1,17 +1,17 @@
 """"""
 
 import logging
-from queue import Queue, Empty
+from queue import Empty, Queue
 from threading import Event, Thread
 from typing import Any, Callable, Optional
 
 from .errors import (
-    ServerCancelled,
     ContentModified,
+    ServerCancelled,
     ServerNotInitialized,
     transform_error,
 )
-from .lsprotocol.server import CancelParams, Server
+from .lsprotocol.lsprotocol import CancelParams
 from .message import dumps_rpc2, loads_rpc2
 from .session import Session
 from .transport import Transport
@@ -51,12 +51,6 @@ class MessageExchangeBase:
         except Exception as err:
             LOGGER.error("Failed to receive/parse message: %s", err)
             raise
-
-    def _handle(
-        self, context: Context, method: Method, param_or_result: Optional[Any] = None
-    ) -> Optional[Result]:
-        """handle command"""
-        raise NotImplementedError("_handle")
 
     def listen(self) -> None:
         """listen message"""
@@ -128,6 +122,8 @@ class CancelableClientRequestManager:
         self.canceled_tasks.add(message_id)
 
     def return_content_modified_error(self):
+        """Return all requests with ContentModified error"""
+
         while True:
             try:
                 item = self.task_queue.get_nowait()
@@ -135,6 +131,7 @@ class CancelableClientRequestManager:
                 return
 
             context, _, _ = item
+            self.canceled_tasks.discard(context["id"])
             error = transform_error(ContentModified())
             self.respond(context, error=error)
 
@@ -202,11 +199,10 @@ class ClientHandler(MessageExchangeBase):
     def handle_cancel_notification(self, context: dict, params: CancelParams) -> None:
         self.client_request_manager.cancel(params["id"])
 
-    def _publish_diagnostics(self, text_document: dict) -> None:
-        raise NotImplementedError("_publish_diagnostics")
 
+class RPC(ServerCommand, ClientHandler):
+    """"""
 
-class RPC(ServerCommand, ClientHandler, Server):
     def __init__(self, transport: Transport):
         MessageExchangeBase.__init__(self, transport)
         ServerCommand.__init__(self)
@@ -234,12 +230,3 @@ class RPC(ServerCommand, ClientHandler, Server):
             except Exception as err:
                 LOGGER.exception("Error handle message: %s", err, exc_info=True)
                 raise
-
-    def _handle(
-        self, context: Context, method: Method, param_or_result: Optional[Any] = None
-    ) -> Optional[Result]:
-        return self.handle(context, method, param_or_result)
-
-
-class BaseServer(RPC):
-    """Base Server"""

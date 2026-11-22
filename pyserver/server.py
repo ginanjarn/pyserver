@@ -1,4 +1,5 @@
-from .base_server import BaseServer
+"""Server"""
+
 from .features.document_synchronization_mixin import DocumentSynchronizationMixin
 from .features.initialize_mixin import InitializeMixin
 from .features.text_document.code_action_mixin import DocumentCodeActionMixin
@@ -12,9 +13,11 @@ from .features.text_document.rename_mixin import DocumentRenameMixin
 from .features.text_document.signature_help_mixin import DocumentSignatureHelpMixin
 from .features.text_document.symbol_mixin import DocumentSymbolMixin
 from .features.workspace.execute_command_mixin import WorkspaceExecuteCommandMixin
+from .rpc import RPC
 
 
 class Server(
+    RPC,
     InitializeMixin,
     DocumentCompletionMixin,
     DocumentDefinitionMixin,
@@ -28,6 +31,5 @@ class Server(
     DocumentSynchronizationMixin,
     DocumentCodeActionMixin,
     WorkspaceExecuteCommandMixin,
-    BaseServer,
 ):
     """Server implementation"""

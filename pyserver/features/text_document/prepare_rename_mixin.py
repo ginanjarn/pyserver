@@ -4,9 +4,9 @@ from typing import Any, Dict, Optional, Union
 
 from jedi import Script
 
-from ...base_server import BaseServer
 from ...lsprotocol.server import PrepareRenameParams, PrepareRenameResult
 from ...uri import uri_to_path
+from ..base_feature import BaseFeature
 from ..jedi_helper import get_project
 
 
@@ -84,7 +84,7 @@ class PrepareRenameProvider:
         }
 
 
-class DocumentPepareRenameMixin(BaseServer):
+class DocumentPepareRenameMixin(BaseFeature):
     def handle_prepare_rename_request(
         self, context: dict, params: PrepareRenameParams
     ) -> Union[PrepareRenameResult, None]:

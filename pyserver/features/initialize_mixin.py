@@ -1,11 +1,11 @@
-from ..base_server import BaseServer
 from ..lsprotocol.client import InitializedParams, InitializeParams, InitializeResult
 from ..session import WorkspaceFolder
 from ..uri import uri_to_path
 from ..version import __version__
+from .base_feature import BaseFeature
 
 
-class InitializeMixin(BaseServer):
+class InitializeMixin(BaseFeature):
     def handle_initialize_request(
         self, context: dict, params: InitializeParams
     ) -> InitializeResult:

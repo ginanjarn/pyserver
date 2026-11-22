@@ -104,10 +104,10 @@ class RefactorExtractVariable(CommandExecutor):
     def execute(self):
         argument = self.params.arguments[0]
 
-        root_path = self.server.session.root_path
+        root_path = self.rpc.session.root_path
         file_path = Path(argument.file_name)
 
-        project = get_project(root_path, self.server.session)
+        project = get_project(root_path, self.rpc.session)
         resource = get_resource(project, file_path)
         start = calculate_offset(resource.read(), argument.text_range.start)
         end = calculate_offset(resource.read(), argument.text_range.end)
@@ -118,7 +118,7 @@ class RefactorExtractVariable(CommandExecutor):
         )
         edit = changeset_to_rpc(extracted_change)
         params = make_default(ApplyWorkspaceEditParams, edit=edit)
-        self.server.apply_workspace_edit_request(params)
+        self.rpc.apply_workspace_edit_request(params)
 
 
 @REGISTRY.register
@@ -128,10 +128,10 @@ class RefactorExtractMethod(CommandExecutor):
     def execute(self):
         argument = self.params.arguments[0]
 
-        root_path = self.server.session.root_path
+        root_path = self.rpc.session.root_path
         file_path = Path(argument.file_name)
 
-        project = get_project(root_path, self.server.session)
+        project = get_project(root_path, self.rpc.session)
         resource = get_resource(project, file_path)
         start = calculate_offset(resource.read(), argument.text_range.start)
         end = calculate_offset(resource.read(), argument.text_range.end)
@@ -143,4 +143,4 @@ class RefactorExtractMethod(CommandExecutor):
         edit = changeset_to_rpc(extracted_change)
 
         params = make_default(ApplyWorkspaceEditParams, edit=edit)
-        self.server.apply_workspace_edit_request(params)
+        self.rpc.apply_workspace_edit_request(params)

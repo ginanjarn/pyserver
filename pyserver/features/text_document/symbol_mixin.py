@@ -5,9 +5,9 @@ from typing import Any, Dict, Iterator, List, Union
 from jedi import Script
 from jedi.api.classes import Name
 
-from ...base_server import BaseServer
 from ...lsprotocol.server import DocumentSymbol, DocumentSymbolParams, SymbolInformation
 from ...uri import uri_to_path
+from ..base_feature import BaseFeature
 from ..jedi_helper import get_project
 
 
@@ -90,7 +90,7 @@ class DocumentSymbolProvider:
         return list(self._build_items(candidates))
 
 
-class DocumentSymbolMixin(BaseServer):
+class DocumentSymbolMixin(BaseFeature):
     def handle_document_symbol_request(
         self, context: dict, params: DocumentSymbolParams
     ) -> Union[List[SymbolInformation], List[DocumentSymbol], None]:

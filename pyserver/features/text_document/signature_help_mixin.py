@@ -6,9 +6,9 @@ from typing import Any, Dict, List, Union
 from jedi import Script
 from jedi.api.classes import Signature
 
-from ...base_server import BaseServer
 from ...lsprotocol.server import SignatureHelp, SignatureHelpParams
 from ...uri import uri_to_path
+from ..base_feature import BaseFeature
 from ..jedi_helper import get_project
 
 
@@ -67,7 +67,7 @@ class SignatureHelpProvider:
         }
 
 
-class DocumentSignatureHelpMixin(BaseServer):
+class DocumentSignatureHelpMixin(BaseFeature):
     def handle_signature_help_request(
         self, context: dict, params: SignatureHelpParams
     ) -> Union[SignatureHelp, None]:

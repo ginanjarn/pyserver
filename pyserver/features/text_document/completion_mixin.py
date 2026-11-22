@@ -8,10 +8,10 @@ from jedi import Script
 from jedi.api.classes import Completion
 from parso.tree import Leaf
 
-from ...base_server import BaseServer
 from ...lsprotocol.lsprotocol import CompletionItemKind
 from ...lsprotocol.server import CompletionItem, CompletionList, CompletionParams
 from ...uri import uri_to_path
+from ..base_feature import BaseFeature
 from ..jedi_helper import get_project
 
 
@@ -261,7 +261,7 @@ class CompletionProvider:
         }
 
 
-class DocumentCompletionMixin(BaseServer):
+class DocumentCompletionMixin(BaseFeature):
 
     def handle_completion_request(
         self, context: dict, params: CompletionParams

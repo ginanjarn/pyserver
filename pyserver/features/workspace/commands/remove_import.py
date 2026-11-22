@@ -63,7 +63,7 @@ class RemoveImportName(CommandExecutor):
     def execute(self):
         argument = self.params.arguments[0]
 
-        document = self.server.session.get_document(Path(argument.file_name))
+        document = self.rpc.session.get_document(Path(argument.file_name))
         remove_target = argument.name
 
         tree: Module = parso.parse(document.text)
@@ -105,7 +105,7 @@ class RemoveImportName(CommandExecutor):
 
         edit = make_default(WorkspaceEdit, documentChanges=document_changes)
         params = make_default(ApplyWorkspaceEditParams, edit=edit)
-        self.server.apply_workspace_edit_request(params)
+        self.rpc.apply_workspace_edit_request(params)
 
     @staticmethod
     def _get_removed_import_name(node: ImportName, remove_target: str):

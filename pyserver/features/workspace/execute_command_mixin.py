@@ -2,8 +2,8 @@ from importlib import import_module
 from pathlib import Path
 from typing import Union
 
-from ...base_server import BaseServer
 from ...lsprotocol.server import ExecuteCommandParams, LSPAny
+from ..base_feature import BaseFeature
 from . import commands
 from .commands.command_registry import REGISTRY
 
@@ -16,7 +16,7 @@ for path in commands_path.glob("*.py"):
     import_module(commands.__name__ + f".{modname}")
 
 
-class WorkspaceExecuteCommandMixin(BaseServer):
+class WorkspaceExecuteCommandMixin(BaseFeature):
 
     def handle_execute_command_request(
         self, context: dict, params: ExecuteCommandParams

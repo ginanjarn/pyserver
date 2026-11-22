@@ -2,25 +2,29 @@ import logging
 from collections import namedtuple
 from typing import List
 
-from pyserver.base_server import BaseServer
-from pyserver.lsprotocol.lsprotocol import TextDocumentContentChangeEvent
-from pyserver.lsprotocol.server import DidChangeTextDocumentParams, DidCloseTextDocumentParams, DidOpenTextDocumentParams, DidSaveTextDocumentParams
-from pyserver.session import Document
-from pyserver.uri import uri_to_path
+from ..lsprotocol.lsprotocol import LanguageKind, TextDocumentContentChangeEvent
+from ..lsprotocol.server import (
+    DidChangeTextDocumentParams,
+    DidCloseTextDocumentParams,
+    DidOpenTextDocumentParams,
+    DidSaveTextDocumentParams,
+)
+from ..session import Document
+from ..uri import uri_to_path
+from .base_feature import BaseFeature
 
 LOGGER = logging.getLogger(__name__)
 LineCharacter = namedtuple("LineCharacter", ["line", "character"])
 
 
-class DocumentSynchronizationMixin(BaseServer):
+class DocumentSynchronizationMixin(BaseFeature):
 
     def handle_did_open_text_document_notification(
         self, context: dict, params: DidOpenTextDocumentParams
     ) -> None:
-        language_id = "python"
 
-        if params.textDocument.languageId != language_id:
-            LOGGER.warning("Invalid language id, expected: %s", language_id)
+        if params.textDocument.languageId != LanguageKind.Python:
+            LOGGER.warning("Invalid language id, expected: %s", LanguageKind.Python)
             return
 
         document = Document(
@@ -48,20 +52,20 @@ class DocumentSynchronizationMixin(BaseServer):
         self, context: dict, params: DidChangeTextDocumentParams
     ) -> None:
         document = self.session.get_document(uri_to_path(params.textDocument.uri))
-        document.text = self.apply_change(document.text, params.contentChanges)
+        document.text = self._apply_content_changes(document.text, params.contentChanges)
         document.version = params.textDocument.version
 
         # publish diagnostics
         self._publish_diagnostics(params.textDocument)
 
-    def apply_change(
-        self, origin: str, content_change: List[TextDocumentContentChangeEvent]
+    def _apply_content_changes(
+        self, origin: str, changes: List[TextDocumentContentChangeEvent]
     ) -> str:
 
         line_end = "\n"
         lines = origin.split(line_end)
 
-        for change in content_change:
+        for change in changes:
             # If only a text is provided it is considered to be the full content of the document.
             if not change.range:
                 return change.text

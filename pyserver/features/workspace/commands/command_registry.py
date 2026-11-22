@@ -1,13 +1,13 @@
 """command registry"""
 
-from ....base_server import BaseServer
+from ....rpc import RPC
 
 
 class CommandExecutor:
     command: str
 
-    def __init__(self, server: BaseServer, execute_command_params: dict):
-        self.server = server
+    def __init__(self, rpc: RPC, execute_command_params: dict):
+        self.rpc = rpc
         self.params = execute_command_params
 
     def execute(self):
@@ -30,9 +30,9 @@ class CommandRegistry:
         return cls
 
 
-    def execute(self, server: BaseServer, execute_command_params: dict) -> None:
+    def execute(self, rpc: RPC, execute_command_params: dict) -> None:
         cls = self._command_map[execute_command_params["command"]]
-        executor: CommandExecutor = cls(server, execute_command_params)
+        executor: CommandExecutor = cls(rpc, execute_command_params)
         executor.execute()
 
 
