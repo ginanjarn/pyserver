@@ -1,4 +1,5 @@
 from ..lsprotocol.client import InitializedParams, InitializeParams, InitializeResult
+from ..lsprotocol.lsprotocol import PositionEncodingKind
 from ..session import WorkspaceFolder
 from ..uri import uri_to_path
 from ..version import __version__
@@ -20,7 +21,7 @@ class InitializeMixin(BaseFeature):
 
         return {
             "capabilities": {
-                "positionEncoding": "utf-8",
+                "positionEncoding": PositionEncodingKind.UTF32,
                 "textDocumentSync": {
                     "openClose": True,
                     "change": 2,
