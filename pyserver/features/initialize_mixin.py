@@ -15,9 +15,10 @@ class InitializeMixin(BaseFeature):
         except KeyError:
             self.session.root_path = params.rootPath
 
-        self.session.workspace_folders = [
-            WorkspaceFolder(uri_to_path(f.uri), f.name) for f in params.workspaceFolders
-        ]
+        self.session.workspace_folders = {
+            uri_to_path(f.uri): WorkspaceFolder(uri_to_path(f.uri), f.name)
+            for f in params.workspaceFolders
+        }
 
         return {
             "capabilities": {

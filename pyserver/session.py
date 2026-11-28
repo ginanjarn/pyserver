@@ -4,7 +4,7 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 from threading import RLock
-from typing import Dict, List
+from typing import Dict
 
 LOGGER = logging.getLogger(__name__)
 
@@ -30,7 +30,7 @@ class Session:
     def __init__(self) -> None:
         self.root_path: Path = None
         self.working_documents: Dict[Path, Document] = dict()
-        self.workspace_folders: List[WorkspaceFolder] = list()
+        self.workspace_folders: Dict[Path, WorkspaceFolder] = dict()
         self.is_initialized: bool = False
 
         self._lock = RLock()
