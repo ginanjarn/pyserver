@@ -14,10 +14,19 @@ class JSONDict(dict):
         self[name] = value
 
     def __getattr__(self, name: str) -> Any:
-        return self[name]
+        try:
+            return self[name]
+
+        except KeyError:
+            _value = JSONDict()
+            self[name] = _value
+            return _value
 
     def __delattr__(self, name: str) -> None:
-        del self[name]
+        try:
+            del self[name]
+        except KeyError:
+            pass
 
 
 def loads_rpc2(data: Union[str, bytes]) -> JSONDict:
