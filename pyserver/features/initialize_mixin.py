@@ -10,9 +10,9 @@ class InitializeMixin(BaseFeature):
     def handle_initialize_request(
         self, context: dict, params: InitializeParams
     ) -> InitializeResult:
-        try:
-            self.session.root_path = uri_to_path(params.rootUri)
-        except KeyError:
+        if rootUri := params.rootUri:
+            self.session.root_path = uri_to_path(rootUri)
+        else:
             self.session.root_path = params.rootPath
 
         self.session.workspace_folders = {
