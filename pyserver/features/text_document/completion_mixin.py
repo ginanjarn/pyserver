@@ -74,22 +74,39 @@ class CompletionProvider:
         self.is_append_bracket = False
         self.maybe_override = False
 
-    def execute(self) -> List[Completion]:
+    def get_completions(self) -> Optional[Dict[str, Any]]:
+        """"""
         jedi_rowcol = self.params.jedi_rowcol()
         cursor_leaf = self.script._module_node.get_leaf_for_position(jedi_rowcol)
+        if not self._is_return_completion(cursor_leaf):
+            return None
+
+        try:
+            completion_items = self.script.complete(*jedi_rowcol)
+        except Exception:
+            completion_items = []
+
+        if not completion_items:
+            return None
 
         self.text_edit_range = self._get_replaced_text_range(jedi_rowcol, cursor_leaf)
-
         self.is_append_bracket = self._check_is_append_bracket(
             self.script._code_lines[self.params.line],  # Text line at cursor location
             cursor_leaf,
         )
         self.maybe_override = self._check_maybe_override(cursor_leaf)
 
-        if not self._is_return_completion(cursor_leaf):
-            return []
-
-        return self.script.complete(*jedi_rowcol)
+        # transform as rpc
+        return {
+            "isIncomplete": True,
+            "itemDefaults": {
+                "editRange": {
+                    "start": {"line": 0, "character": 0},
+                    "end": {"line": 0, "character": 0},
+                }
+            },
+            "items": [self._build_item(completion) for completion in completion_items],
+        }
 
     @staticmethod
     def _is_return_completion(leaf: Optional[Leaf]) -> bool:
@@ -176,17 +193,17 @@ class CompletionProvider:
         }
 
     kind_map = defaultdict(
-        lambda: CompletionItemKind.Text.value,  # default 'text'
+        lambda: CompletionItemKind.Text,  # default 'text'
         {
-            "module": CompletionItemKind.Module.value,
-            "class": CompletionItemKind.Class.value,
-            "instance": CompletionItemKind.Variable.value,
-            "function": CompletionItemKind.Function.value,
-            "param": CompletionItemKind.TypeParameter.value,
-            "path": CompletionItemKind.File.value,
-            "keyword": CompletionItemKind.Keyword.value,
-            "property": CompletionItemKind.Property.value,
-            "statement": CompletionItemKind.Variable.value,
+            "module": CompletionItemKind.Module,
+            "class": CompletionItemKind.Class,
+            "instance": CompletionItemKind.Reference,
+            "function": CompletionItemKind.Function,
+            "param": CompletionItemKind.TypeParameter,
+            "path": CompletionItemKind.File,
+            "keyword": CompletionItemKind.Keyword,
+            "property": CompletionItemKind.Property,
+            "statement": CompletionItemKind.Variable,
         },
     )
 
@@ -237,27 +254,6 @@ class CompletionProvider:
                 "range": self.text_edit_range,
                 "newText": insert_text,
             },
-        }
-
-    def get_completions(self) -> Dict[str, Any]:
-        try:
-            candidates = self.execute()
-        except Exception:
-            candidates = []
-
-        if not candidates:
-            return None
-
-        # transform as rpc
-        return {
-            "isIncomplete": True,
-            "itemDefaults": {
-                "editRange": {
-                    "start": {"line": 0, "character": 0},
-                    "end": {"line": 0, "character": 0},
-                }
-            },
-            "items": [self._build_item(completion) for completion in candidates],
         }
 
 
