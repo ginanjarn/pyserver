@@ -1,3 +1,4 @@
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Union
@@ -8,6 +9,8 @@ from ...lsprotocol.server import DocumentFormattingParams, TextEdit
 from ...uri import uri_to_path
 from ..base_feature import BaseFeature
 from . import diffutils
+
+LOGGER = logging.getLogger(__name__)
 
 
 @dataclass
@@ -20,19 +23,20 @@ class FormattingProvider:
     def __init__(self, params: Params):
         self.params = params
 
-    def execute(self) -> str:
+    def get_formatted(self) -> List[Dict[str, Any]]:
         text = self.params.text
         try:
-            return black.format_str(text, mode=black.Mode())
+            formatted_str = black.format_str(text, mode=black.Mode())
+        except black.NothingChanged:
+            formatted_str = ""
 
-        except (black.NothingChanged, black.InvalidInput):
-            return text
+        except Exception as err:
+            formatted_str = ""
+            LOGGER.warning("Formatting error: %s", err)
 
-    def get_formatted(self) -> List[Dict[str, Any]]:
-        formatted_str = self.execute()
-
-        if formatted_str == self.params.text:
+        if not formatted_str:
             return None
+
         return diffutils.get_text_changes(self.params.text, formatted_str)
 
 
