@@ -1,3 +1,4 @@
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Optional, Union
@@ -8,6 +9,8 @@ from ...lsprotocol.server import PrepareRenameParams, PrepareRenameResult
 from ...uri import uri_to_path
 from ..base_feature import BaseFeature
 from ..jedi_helper import get_project
+
+LOGGER = logging.getLogger(__name__)
 
 
 @dataclass
@@ -23,15 +26,6 @@ class Params:
         return self.line + 1, self.character
 
 
-@dataclass
-class Identifier:
-    start_line: int
-    start_character: int
-    end_line: int
-    end_character: int
-    text: str
-
-
 class PrepareRenameProvider:
     def __init__(self, params: Params):
         self.params = params
@@ -41,46 +35,34 @@ class PrepareRenameProvider:
             project=get_project(self.params.workspace_path),
         )
 
-    def execute(self) -> Optional[Identifier]:
-        # get leaf position
-        leaf = self.script._module_node.get_leaf_for_position(self.params.jedi_rowcol())
+    def get_rename_target(self) -> Optional[Dict[str, Any]]:
+        """"""
+
+        jedi_rowcol = self.params.jedi_rowcol()
+        leaf = self.script._module_node.get_leaf_for_position(jedi_rowcol)
 
         # only rename identifier
         if (not leaf) or (leaf.type != "name"):
             return None
 
-        # check object reference
-        names = self.script.goto(*self.params.jedi_rowcol(), follow_imports=True)
-        for name in names:
+        definitions = self.script.goto(*jedi_rowcol, follow_imports=True)
+        for name in definitions:
             if name.in_builtin_module():
-                raise ValueError("unable rename 'builtin'")
+                LOGGER.warning("unable rename 'builtin' object")
+                return None
 
-            path = Path(self.params.workspace_path, name.module_path).resolve()
-            if not path.is_file():
-                # only rename object inside of project
-                raise ValueError("unable rename object referenced to external project")
+            # only rename object inside of project
+            if not Path(name.module_path).relative_to(self.params.workspace_path):
+                LOGGER.warning("unable rename object defined in external project")
+                return None
 
-        start_line, start_col = leaf.start_pos
-        end_line, end_col = leaf.end_pos
-        return Identifier(start_line - 1, start_col, end_line - 1, end_col, leaf.value)
-
-    def get_rename_target(self) -> Optional[Dict[str, Any]]:
-        candidate = self.execute()
-        if not candidate:
-            return None
-
+        start, end = leaf.start_pos, leaf.end_pos
         return {
             "range": {
-                "start": {
-                    "line": candidate.start_line,
-                    "character": candidate.start_character,
-                },
-                "end": {
-                    "line": candidate.end_line,
-                    "character": candidate.end_character,
-                },
+                "start": {"line": start[0] - 1, "character": start[1]},
+                "end": {"line": end[0] - 1, "character": end[1]},
             },
-            "placeholder": candidate.text,
+            "placeholder": leaf.value,
         }
 
 

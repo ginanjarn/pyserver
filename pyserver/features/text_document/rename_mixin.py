@@ -25,15 +25,15 @@ class RenameProvider:
     def __init__(self, params: Params):
         self.params = params
 
-    def execute(self):
+    def get_changes(self) -> dict:
+        """"""
         project = get_project(self.params.workspace_path, self.params.session)
         resource = get_resource(project, self.params.file_path)
         offset = calculate_offset(resource.read(), self.params.pos)
         changer = Rename(project, resource, offset)
-        return changer.get_changes(self.params.new_name)
 
-    def get_changes(self) -> dict:
-        return changeset_to_rpc(self.execute())
+        changes = changer.get_changes(self.params.new_name)
+        return changeset_to_rpc(changes)
 
 
 class DocumentRenameMixin(BaseFeature):
