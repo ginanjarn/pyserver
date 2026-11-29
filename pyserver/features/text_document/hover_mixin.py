@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from html import escape
 from io import StringIO
 from pathlib import Path
-from typing import Any, Dict, List, Union
+from typing import Any, Dict, Union
 
 from jedi import Script
 from jedi.api.classes import Name
@@ -35,22 +35,37 @@ class HoverProvider:
             path=self.params.file_path,
             project=get_project(self.params.workspace_path),
         )
-        self.leaf_range = {}
 
-    def execute(self) -> List[Name]:
+    def get_documentation(self) -> Dict[str, Any]:
+        """"""
+
         leaf = self.script._module_node.get_leaf_for_position(self.params.jedi_rowcol())
-
         # only show documentation for keyword and identifier
         if (not leaf) or leaf.type not in {"keyword", "name"}:
-            return []
-
-        self.leaf_range = self._get_leaf_range(leaf)
+            return None
 
         row, col = self.params.jedi_rowcol()
-        return self.script.help(row, col)
+        try:
+            help_names = self.script.help(row, col)
+        except Exception:
+            help_names = []
+
+        if not help_names:
+            return None
+
+        # transform as rpc
+        name_object = help_names[0]
+
+        return {
+            "contents": {
+                "kind": "markdown",
+                "value": self.build_content(name_object),
+            },
+            "range": self._get_range(leaf),
+        }
 
     @staticmethod
-    def _get_leaf_range(leaf: Leaf) -> Dict[str, Any]:
+    def _get_range(leaf: Leaf) -> Dict[str, Any]:
         start, end = leaf.start_pos, leaf.end_pos
         return {
             "start": {"line": start[0] - 1, "character": start[1]},
@@ -79,27 +94,6 @@ class HoverProvider:
             buffer.write(f"<pre>{escape(docstring, quote=False)}</pre>\n\n")
 
         return buffer.getvalue()
-
-    def get_documentation(self) -> Dict[str, Any]:
-        try:
-            candidates = self.execute()
-        except Exception:
-            candidates = []
-
-        if not candidates:
-            return None
-
-        # transform as rpc
-        name_object = candidates[0]
-
-        result = {
-            "contents": {
-                "kind": "markdown",
-                "value": self.build_content(name_object),
-            },
-            "range": self.leaf_range,
-        }
-        return result
 
 
 class DocumentHoverMixin(BaseFeature):
