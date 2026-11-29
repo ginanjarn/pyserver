@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Union
+from typing import Any, Dict, List, Optional, Union
 
 from jedi import Script
 from jedi.api.classes import Name
@@ -33,15 +33,22 @@ class DefinitionProvider:
             project=get_project(self.params.workspace_path),
         )
 
-    def execute(self) -> List[Name]:
+    def get_definition(self) -> Optional[List[Dict[str, Any]]]:
+        """"""
         leaf = self.script._module_node.get_leaf_for_position(self.params.jedi_rowcol())
 
         # only show definition for identifier
         if (not leaf) or leaf.type != "name":
-            return []
+            return None
 
-        row, col = self.params.jedi_rowcol()
-        return self.script.goto(row, col, follow_imports=True)
+        jedi_rowcol = self.params.jedi_rowcol()
+        definitions = self.script.goto(*jedi_rowcol, follow_imports=True)
+
+        if not definitions:
+            return None
+
+        # transform as rpc
+        return list(self.build_items(definitions))
 
     def build_items(self, names: List[Name]):
         # jedi rows start with 1, columns start with 0
@@ -59,27 +66,13 @@ class DefinitionProvider:
             if not path:
                 continue
 
-            item = {
+            yield {
                 "uri": path_to_uri(str(path)),
                 "range": {
                     "start": {"line": start[0] - 1, "character": start[1]},
                     "end": {"line": end[0] - 1, "character": end[1]},
                 },
             }
-            yield item
-
-    def get_definition(self) -> Dict[str, Any]:
-        try:
-            candidates = self.execute()
-        except Exception:
-            candidates = []
-
-        if not candidates:
-            return None
-
-        # transform as rpc
-        result = list(self.build_items(candidates))
-        return result
 
 
 class DocumentDefinitionMixin(BaseFeature):
