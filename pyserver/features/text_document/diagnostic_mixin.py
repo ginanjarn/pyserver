@@ -2,7 +2,7 @@ import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, Iterator
+from typing import Any, Dict
 
 from ...lsprotocol.lsprotocol import TextDocumentIdentifier
 from ...session import DocumentNotFound
@@ -24,9 +24,15 @@ class DiagnosticProvider:
     def __init__(self, params: Params):
         self.params = params
 
-    def execute(self) -> Iterator[Diagnostic]:
-        diagnostic = PyflakesChecker(self.params.file_path, self.params.text)
-        return diagnostic.get_diagnostic()
+    def get_diagnostics(self) -> Dict[str, Any]:
+        """"""
+        checker = PyflakesChecker(self.params.file_path, self.params.text)
+        diagnostics = checker.get_diagnostic()
+        return {
+            "uri": path_to_uri(self.params.file_path),
+            "version": self.params.version,
+            "diagnostics": [self.build_item(d) for d in diagnostics],
+        }
 
     def build_item(self, item: Diagnostic) -> dict:
         start, end = item.text_range
@@ -41,14 +47,6 @@ class DiagnosticProvider:
             "source": item.source,
             "message": item.message,
             "data": item.data,
-        }
-
-    def get_diagnostics(self) -> Dict[str, Any]:
-        diagnostics = self.execute()
-        return {
-            "uri": path_to_uri(self.params.file_path),
-            "version": self.params.version,
-            "diagnostics": [self.build_item(d) for d in diagnostics],
         }
 
 
