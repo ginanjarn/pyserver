@@ -5,6 +5,7 @@ from typing import Any, Dict, Iterator, List, Union
 from jedi import Script
 from jedi.api.classes import Name
 
+from ...lsprotocol.lsprotocol import SymbolKind
 from ...lsprotocol.server import DocumentSymbol, DocumentSymbolParams, SymbolInformation
 from ...uri import uri_to_path
 from ..base_feature import BaseFeature
@@ -27,19 +28,29 @@ class DocumentSymbolProvider:
             project=get_project(self.params.workspace_path),
         )
 
-    def execute(self) -> List[Name]:
-        return self.script.get_names()
+    def get_symbols(self) -> Dict[str, Any]:
+        """"""
+        try:
+            candidates = self.script.get_names()
+        except Exception:
+            candidates = []
+
+        if not candidates:
+            return None
+
+        # transform as rpc
+        return list(self._build_items(candidates))
 
     SYMBOL_KIND = {
-        "module": 2,
-        "class": 5,
-        "instance": 5,
-        "function": 12,
-        "param": 13,
-        "path": 1,
-        "keyword": 25,
-        "property": 13,
-        "statement": 13,
+        "module": SymbolKind.Module,
+        "class": SymbolKind.Class,
+        "instance": SymbolKind.Variable,
+        "function": SymbolKind.Function,
+        "param": SymbolKind.Variable,
+        "path": SymbolKind.File,
+        "keyword": SymbolKind.Key,
+        "property": SymbolKind.Property,
+        "statement": SymbolKind.Variable,
     }
 
     def _build_items(self, names: List[Name]) -> Iterator[dict]:
@@ -76,18 +87,6 @@ class DocumentSymbolProvider:
                         "end": {"line": sn_end[0] - 1, "character": sn_end[1]},
                     },
                 }
-
-    def get_symbols(self) -> Dict[str, Any]:
-        try:
-            candidates = self.execute()
-        except Exception:
-            candidates = []
-
-        if not candidates:
-            return None
-
-        # transform as rpc
-        return list(self._build_items(candidates))
 
 
 class DocumentSymbolMixin(BaseFeature):
