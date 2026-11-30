@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from html import escape
 from pathlib import Path
-from typing import Any, Dict, List, Union
+from typing import Any, Dict, Union
 
 from jedi import Script
 from jedi.api.classes import Signature
@@ -34,36 +34,35 @@ class SignatureHelpProvider:
             project=get_project(self.params.workspace_path),
         )
 
-    def execute(self) -> List[Signature]:
-        row, col = self.params.jedi_rowcol()
-        return self.script.get_signatures(row, col)
-
-    def build_item(self, signatures: List[Signature]) -> List[dict]:
-        # We has difficulties to get which active signature on aoverloaded function.
-        label = "\n".join([s.to_string().replace("\r", "") for s in signatures])
-        documentation = ""
-        if docstring := signatures[0].docstring(raw=True):
-            documentation = f"<pre>{escape(docstring, quote=False)}</pre>\n\n"
-
-        return [
-            {
-                "label": label,
-                "documentation": documentation,
-            }
-        ]
-
     def get_signature(self) -> Dict[str, Any]:
+        """"""
+        row, col = self.params.jedi_rowcol()
         try:
-            candidates = self.execute()
+            signatures = self.script.get_signatures(row, col)
         except Exception:
-            candidates = []
+            signatures = []
 
-        if not candidates:
+        if not signatures:
             return None
 
+        signature_items = [self.build_item(s) for s in signatures]
         return {
-            "signatures": self.build_item(candidates),
+            "signatures": signature_items,
             "activeSignature": 0,
+            "activeParameter": signature_items[0].get("activeParameter"),
+        }
+
+    def build_item(self, signature: Signature) -> dict:
+        label = signature.to_string().replace("\r", "")
+        documentation = ""
+        if docstring := signature.docstring(raw=True):
+            documentation = f"<pre>{escape(docstring, quote=False)}</pre>\n\n"
+
+        return {
+            "label": label,
+            "documentation": documentation,
+            "parameters": [{"label": p.to_string()} for p in signature.params],
+            "activeParameter": signature.index,
         }
 
 
