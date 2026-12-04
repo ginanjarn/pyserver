@@ -2,6 +2,7 @@ from importlib import import_module
 from pathlib import Path
 from typing import Union
 
+from ...lsprotocol.lsprotocol import ClientCapabilities, ServerCapabilities
 from ...lsprotocol.server import ExecuteCommandParams, LSPAny
 from ..base_feature import BaseFeature
 from . import commands
@@ -17,6 +18,14 @@ for path in commands_path.glob("*.py"):
 
 
 class WorkspaceExecuteCommandMixin(BaseFeature):
+
+    def fill_capabilities(
+        self, capabilities: ServerCapabilities, client_capabilities: ClientCapabilities
+    ) -> None:
+        super().fill_capabilities(capabilities, client_capabilities)
+        capabilities.executeCommandProvider.commands = list(
+            REGISTRY._command_map.keys()
+        )
 
     def handle_execute_command_request(
         self, context: dict, params: ExecuteCommandParams

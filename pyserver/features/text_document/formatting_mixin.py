@@ -5,6 +5,7 @@ from typing import Any, Dict, List, Union
 
 import black
 
+from ...lsprotocol.lsprotocol import ClientCapabilities, ServerCapabilities
 from ...lsprotocol.server import DocumentFormattingParams, TextEdit
 from ...uri import uri_to_path
 from ..base_feature import BaseFeature
@@ -41,6 +42,13 @@ class FormattingProvider:
 
 
 class DocumentFormattingMixin(BaseFeature):
+
+    def fill_capabilities(
+        self, capabilities: ServerCapabilities, client_capabilities: ClientCapabilities
+    ) -> None:
+        super().fill_capabilities(capabilities, client_capabilities)
+        capabilities.documentFormattingProvider = True
+
     def handle_document_formatting_request(
         self, context: dict, params: DocumentFormattingParams
     ) -> Union[List[TextEdit], None]:

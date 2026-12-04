@@ -2,7 +2,13 @@ import logging
 from collections import namedtuple
 from typing import List
 
-from ..lsprotocol.lsprotocol import LanguageKind, TextDocumentContentChangeEvent
+from ..lsprotocol.lsprotocol import (
+    ClientCapabilities,
+    LanguageKind,
+    ServerCapabilities,
+    TextDocumentContentChangeEvent,
+    TextDocumentSyncKind,
+)
 from ..lsprotocol.server import (
     DidChangeTextDocumentParams,
     DidCloseTextDocumentParams,
@@ -18,6 +24,14 @@ LineCharacter = namedtuple("LineCharacter", ["line", "character"])
 
 
 class DocumentSynchronizationMixin(BaseFeature):
+
+    def fill_capabilities(
+        self, capabilities: ServerCapabilities, client_capabilities: ClientCapabilities
+    ) -> None:
+        super().fill_capabilities(capabilities, client_capabilities)
+        capabilities.textDocumentSync.openClose = True
+        capabilities.textDocumentSync.change = TextDocumentSyncKind.Incremental
+        capabilities.textDocumentSync.save = True
 
     def handle_did_open_text_document_notification(
         self, context: dict, params: DidOpenTextDocumentParams
@@ -52,7 +66,9 @@ class DocumentSynchronizationMixin(BaseFeature):
         self, context: dict, params: DidChangeTextDocumentParams
     ) -> None:
         document = self.session.get_document(uri_to_path(params.textDocument.uri))
-        document.text = self._apply_content_changes(document.text, params.contentChanges)
+        document.text = self._apply_content_changes(
+            document.text, params.contentChanges
+        )
         document.version = params.textDocument.version
 
         # publish diagnostics

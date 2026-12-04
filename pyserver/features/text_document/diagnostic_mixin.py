@@ -4,7 +4,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict
 
-from ...lsprotocol.lsprotocol import TextDocumentIdentifier
+from ...lsprotocol.lsprotocol import (
+    ClientCapabilities,
+    ServerCapabilities,
+    TextDocumentIdentifier,
+)
 from ...session import DocumentNotFound
 from ...uri import path_to_uri, uri_to_path
 from ..base_feature import BaseFeature
@@ -51,6 +55,18 @@ class DiagnosticProvider:
 
 
 class DocumentDiagnosticMixin(BaseFeature):
+
+    def fill_capabilities(
+        self, capabilities: ServerCapabilities, client_capabilities: ClientCapabilities
+    ) -> None:
+        super().fill_capabilities(capabilities, client_capabilities)
+        capabilities.diagnosticProvider = {
+            "identifier": "",
+            "interFileDependencies": False,
+            "workspaceDiagnostics": False,
+            "workDoneProgress": False,
+        }
+
     publish_event = threading.Event()
     publish_diagnostic_target = None
     publish_thread = None

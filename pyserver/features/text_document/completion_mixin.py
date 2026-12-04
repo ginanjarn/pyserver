@@ -8,7 +8,11 @@ from jedi import Script
 from jedi.api.classes import Completion
 from parso.tree import Leaf
 
-from ...lsprotocol.lsprotocol import CompletionItemKind
+from ...lsprotocol.lsprotocol import (
+    ClientCapabilities,
+    CompletionItemKind,
+    ServerCapabilities,
+)
 from ...lsprotocol.server import CompletionItem, CompletionList, CompletionParams
 from ...uri import uri_to_path
 from ..base_feature import BaseFeature
@@ -258,6 +262,18 @@ class CompletionProvider:
 
 
 class DocumentCompletionMixin(BaseFeature):
+
+    def fill_capabilities(
+        self, capabilities: ServerCapabilities, client_capabilities: ClientCapabilities
+    ) -> None:
+        super().fill_capabilities(capabilities, client_capabilities)
+        capabilities.completionProvider = {
+            "triggerCharacters": ["[", "{", "(", ",", "."],
+            "allCommitCharacters": [],
+            "resolveProvider": False,
+            "completionItem": {"labelDetailsSupport": False},
+            "workDoneProgress": False,
+        }
 
     def handle_completion_request(
         self, context: dict, params: CompletionParams

@@ -4,7 +4,7 @@ from typing import Union
 
 from rope.refactor.rename import Rename
 
-from ...lsprotocol.lsprotocol import Position
+from ...lsprotocol.lsprotocol import ClientCapabilities, Position, ServerCapabilities
 from ...lsprotocol.server import RenameParams, WorkspaceEdit
 from ...session import Session
 from ...uri import uri_to_path
@@ -37,6 +37,12 @@ class RenameProvider:
 
 
 class DocumentRenameMixin(BaseFeature):
+
+    def fill_capabilities(
+        self, capabilities: ServerCapabilities, client_capabilities: ClientCapabilities
+    ) -> None:
+        super().fill_capabilities(capabilities, client_capabilities)
+        capabilities.renameProvider = True
 
     def handle_rename_request(
         self, context: dict, params: RenameParams

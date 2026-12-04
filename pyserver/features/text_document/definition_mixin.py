@@ -5,6 +5,7 @@ from typing import Any, Dict, List, Optional, Union
 from jedi import Script
 from jedi.api.classes import Name
 
+from ...lsprotocol.lsprotocol import ClientCapabilities, ServerCapabilities
 from ...lsprotocol.server import Definition, DefinitionLink, DefinitionParams
 from ...uri import path_to_uri, uri_to_path
 from ..base_feature import BaseFeature
@@ -76,6 +77,12 @@ class DefinitionProvider:
 
 
 class DocumentDefinitionMixin(BaseFeature):
+
+    def fill_capabilities(
+        self, capabilities: ServerCapabilities, client_capabilities: ClientCapabilities
+    ) -> None:
+        super().fill_capabilities(capabilities, client_capabilities)
+        capabilities.definitionProvider = True
 
     def handle_definition_request(
         self, context: dict, params: DefinitionParams

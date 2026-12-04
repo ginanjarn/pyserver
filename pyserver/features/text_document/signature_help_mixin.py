@@ -6,6 +6,7 @@ from typing import Any, Dict, Union
 from jedi import Script
 from jedi.api.classes import Signature
 
+from ...lsprotocol.lsprotocol import ClientCapabilities, ServerCapabilities
 from ...lsprotocol.server import SignatureHelp, SignatureHelpParams
 from ...uri import uri_to_path
 from ..base_feature import BaseFeature
@@ -67,6 +68,17 @@ class SignatureHelpProvider:
 
 
 class DocumentSignatureHelpMixin(BaseFeature):
+
+    def fill_capabilities(
+        self, capabilities: ServerCapabilities, client_capabilities: ClientCapabilities
+    ) -> None:
+        super().fill_capabilities(capabilities, client_capabilities)
+        capabilities.signatureHelpProvider = {
+            "triggerCharacters": ["(", ","],
+            "retriggerCharacters": [],
+            "workDoneProgress": False,
+        }
+
     def handle_signature_help_request(
         self, context: dict, params: SignatureHelpParams
     ) -> Union[SignatureHelp, None]:

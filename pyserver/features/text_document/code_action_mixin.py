@@ -1,5 +1,6 @@
 from typing import List, Union
 
+from ...lsprotocol.lsprotocol import ClientCapabilities, ServerCapabilities
 from ...lsprotocol.server import CodeAction, CodeActionParams, Command
 from ...uri import uri_to_path
 from ..base_feature import BaseFeature
@@ -7,6 +8,12 @@ from .code_action_registry import REGISTRY as CODE_ACTION_REGISTRY
 
 
 class DocumentCodeActionMixin(BaseFeature):
+
+    def fill_capabilities(
+        self, capabilities: ServerCapabilities, client_capabilities: ClientCapabilities
+    ) -> None:
+        super().fill_capabilities(capabilities, client_capabilities)
+        capabilities.codeActionProvider = True
 
     def handle_code_action_request(
         self, context: dict, params: CodeActionParams
