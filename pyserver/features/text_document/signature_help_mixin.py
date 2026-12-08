@@ -74,7 +74,7 @@ class DocumentSignatureHelpMixin(BaseFeature):
     ) -> None:
         super().fill_capabilities(capabilities, client_capabilities)
         capabilities.signatureHelpProvider = {
-            "triggerCharacters": ["(", ","],
+            "triggerCharacters": ["(", ",", "="],
             "retriggerCharacters": [],
             "workDoneProgress": False,
         }
