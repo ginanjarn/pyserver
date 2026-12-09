@@ -13,6 +13,7 @@ from .features.text_document.reference_mixin import DocumentReferenceMixin
 from .features.text_document.rename_mixin import DocumentRenameMixin
 from .features.text_document.signature_help_mixin import DocumentSignatureHelpMixin
 from .features.text_document.symbol_mixin import DocumentSymbolMixin
+from .features.text_document.type_definition_mixin import DocumentTypeDefinitionMixin
 from .features.workspace.execute_command_mixin import WorkspaceExecuteCommandMixin
 from .rpc import RPC
 
@@ -31,6 +32,7 @@ class Server(
     DocumentSignatureHelpMixin,
     DocumentSymbolMixin,
     DocumentSynchronizationMixin,
+    DocumentTypeDefinitionMixin,
     DocumentCodeActionMixin,
     WorkspaceExecuteCommandMixin,
 ):
