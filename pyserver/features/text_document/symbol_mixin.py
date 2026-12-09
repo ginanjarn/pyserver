@@ -1,13 +1,13 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, Iterator, List, Union
+from typing import Any, Dict, Iterator, List, Optional, Union
 
 from jedi import Script
 from jedi.api.classes import Name
 
 from ...lsprotocol.lsprotocol import ClientCapabilities, ServerCapabilities, SymbolKind
 from ...lsprotocol.server import DocumentSymbol, DocumentSymbolParams, SymbolInformation
-from ...uri import uri_to_path
+from ...uri import path_to_uri, uri_to_path
 from ..base_feature import BaseFeature
 from ..jedi_helper import get_project
 
@@ -53,40 +53,38 @@ class DocumentSymbolProvider:
         "statement": SymbolKind.Variable,
     }
 
-    def _build_items(self, names: List[Name]) -> Iterator[dict]:
+    def _build_items(
+        self, names: List[Name], container: Optional[str] = None
+    ) -> Iterator[dict]:
         for name in names:
-            name_str = name.name
-            name_type = name.type
-            start = name.line, name.column
-            end = name.line, name.column + len(name_str)
+            symbol_path = name.module_path
+            symbol_name = name.name
+            symbol_type = name.type
+            symbol_start = name.line, name.column
+            symbol_end = name.line, name.column + len(symbol_name)
 
             yield {
-                "name": name_str,
-                "kind": self.SYMBOL_KIND[name_type],
-                "range": {
-                    "start": {"line": start[0] - 1, "character": start[1]},
-                    "end": {"line": end[0] - 1, "character": end[1]},
+                "name": symbol_name,
+                "kind": self.SYMBOL_KIND[symbol_type],
+                "containerName": container,
+                "location": {
+                    "uri": path_to_uri(symbol_path),
+                    "range": {
+                        "start": {
+                            "line": symbol_start[0] - 1,
+                            "character": symbol_start[1],
+                        },
+                        "end": {
+                            "line": symbol_end[0] - 1,
+                            "character": symbol_end[1],
+                        },
+                    },
                 },
             }
 
             # get symbol defined in a class
-            if not name.get_line_code().strip().startswith("class"):
-                continue
-
-            for subname in name.defined_names():
-                sn_str = subname.name
-                sn_type = subname.type
-                sn_start = subname.line, subname.column
-                sn_end = subname.line, subname.column + len(sn_str)
-
-                yield {
-                    "name": f"{name_str}.{sn_str}",
-                    "kind": self.SYMBOL_KIND[sn_type],
-                    "range": {
-                        "start": {"line": sn_start[0] - 1, "character": sn_start[1]},
-                        "end": {"line": sn_end[0] - 1, "character": sn_end[1]},
-                    },
-                }
+            if name.get_line_code().strip().startswith("class"):
+                yield from self._build_items(name.defined_names(), symbol_name)
 
 
 class DocumentSymbolMixin(BaseFeature):
