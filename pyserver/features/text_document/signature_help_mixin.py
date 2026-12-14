@@ -10,7 +10,7 @@ from ...lsprotocol.lsprotocol import ClientCapabilities, ServerCapabilities
 from ...lsprotocol.server import SignatureHelp, SignatureHelpParams
 from ...uri import uri_to_path
 from ..base_feature import BaseFeature
-from ..jedi_helper import get_project
+from ..jedi_helper import get_project, signature_to_string
 
 
 @dataclass
@@ -54,7 +54,7 @@ class SignatureHelpProvider:
         }
 
     def build_item(self, signature: Signature) -> dict:
-        label = signature.to_string().replace("\r", "")
+        label = signature_to_string(signature)
         documentation = ""
         if docstring := signature.docstring(raw=True):
             documentation = f"<pre>{escape(docstring, quote=False)}</pre>\n\n"

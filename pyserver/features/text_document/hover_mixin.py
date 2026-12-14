@@ -12,7 +12,7 @@ from ...lsprotocol.lsprotocol import ClientCapabilities, ServerCapabilities
 from ...lsprotocol.server import Hover, HoverParams
 from ...uri import uri_to_path
 from ..base_feature import BaseFeature
-from ..jedi_helper import get_project
+from ..jedi_helper import get_project, get_signature_strings
 
 
 @dataclass
@@ -82,13 +82,12 @@ class HoverProvider:
 
         if name.type in {"class", "function"}:
             try:
-                signatures = name.get_signatures()
-                signatures = [s.to_string().replace("\r", "") for s in signatures]
+                signatures = get_signature_strings(name)
+                signatures = "\n".join(signatures)
             except Exception:
-                signatures = []
+                signatures = ""
 
             if signatures:
-                signatures = "\n".join(signatures)
                 buffer.write(f"```python\n{signatures}\n```\n\n")
 
         if docstring := name._get_docstring():
