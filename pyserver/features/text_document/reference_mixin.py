@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Union
+from typing import Any, Dict, Iterator, List, Union
 
 from jedi import Script
 from jedi.api.classes import Name
@@ -48,19 +48,24 @@ class DocumentReferenceProvider:
         if not candidates:
             return None
 
-        return [self._build_item(i) for i in candidates]
+        return list(self._build_items(candidates))
 
-    def _build_item(self, name: Name) -> dict:
-        start = name.line, name.column
-        end = start[0], start[1] + len(name.name)
+    def _build_items(self, names: List[Name]) -> Iterator[dict]:
+        for name in names:
+            line = name.line
+            column = name.column
+            if (line is None) or (column is None):
+                continue
 
-        return {
-            "uri": path_to_uri(name.module_path),
-            "range": {
-                "start": {"line": start[0] - 1, "character": start[1]},
-                "end": {"line": end[0] - 1, "character": end[1]},
-            },
-        }
+            start = (line, column)
+            end = (start[0], start[1] + len(name.name))
+            yield {
+                "uri": path_to_uri(name.module_path),
+                "range": {
+                    "start": {"line": start[0] - 1, "character": start[1]},
+                    "end": {"line": end[0] - 1, "character": end[1]},
+                },
+            }
 
 
 class DocumentReferenceMixin(BaseFeature):
